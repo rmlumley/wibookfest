@@ -8,7 +8,14 @@ Celebration lineup and get a shareable link, an .ics download, and a
 - Event data: title, authors (featured authors only, not hosts or
   moderators), date, start, end, venue, room, url.
 - Each event is keyed by its URL slug, plus a permanent short number used
-  in share links (#s-4.9.15). Never renumber or reuse a number.
+  in share links (#f26-4.9.15). Never renumber or reuse a number within
+  an edition.
+- Every edition gets a new share-link prefix: f26 for Fall 2026, f27 for
+  Fall 2027, and so on (`linkPrefix` in the event data). Numbers restart
+  each year, so the prefix is what stops an old link from picking the
+  wrong year's events. 2026 also accepts its original #s- links
+  (`legacyLinkPrefixes`); when 2027 launches, keep 2026 reachable (e.g.
+  at /2026/) and send f26/s links there.
 - Picks live in the URL hash, mirrored to localStorage.
 - Source site: wisconsinbookfestival.org (Drupal 10). Its robots.txt
   blocks paginated schedule pages, so don't scrape ?page=N.

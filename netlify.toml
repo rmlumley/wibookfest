@@ -1,6 +1,6 @@
-# Static site: no build step. Netlify serves the repo root as-is.
+# Static site: no build step. Netlify serves only the site/ folder as-is.
 [build]
-  publish = "."
+  publish = "site"
   command = ""
 
 # Basic security headers for every page.

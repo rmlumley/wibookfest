@@ -207,7 +207,6 @@
   "festival": "Wisconsin Book Festival",
   "edition": "Fall Celebration 2026",
   "linkPrefix": "f26",
-  "legacyLinkPrefixes": ["s"],
   "events": [
     {"id": 1, "slug": "another-name-red", "title": "Another Name for Red", "authors": ["Amber Blaeser-Wardzala"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/another-name-red"},
     {"id": 26, "slug": "forest-imaginaries-how-african-novels-think", "title": "Forest Imaginaries: How African Novels Think", "authors": ["Ainehi Edoro-Glines"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/forest-imaginaries-how-african-novels-think"},
@@ -304,10 +303,8 @@
   // ---------- state ----------
   function readHash() {
     // Share links look like #f26-4.9.15. Each edition gets its own prefix so an
-    // old link can never pick the wrong year's events. Legacy prefixes (the
-    // original #s- links for 2026) are still read, then rewritten to the current one.
-    const prefixes = [DATA.linkPrefix, ...(DATA.legacyLinkPrefixes || [])].join('|');
-    const m = location.hash.match(new RegExp(`^#(?:${prefixes})-([\\d.]+)$`));
+    // old link can never pick the wrong year's events.
+    const m = location.hash.match(new RegExp(`^#${DATA.linkPrefix}-([\\d.]+)$`));
     if (!m) return null;
     return m[1].split('.').filter(Boolean).map(Number);
   }

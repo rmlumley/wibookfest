@@ -9,14 +9,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #EEF0EA;
+    /* Logo colours: decoration only (too light for text on white). */
+    --brand-green: #7AB443;
+    --brand-orange: #E27C1D;
+    --brand-blue: #98D4D4;
+    /* Interface colours, derived from the logo and checked for AA contrast. */
+    --paper: #F6F7F3;
     --surface: #FFFFFF;
-    --ink: #1E2433;
-    --muted: #5A6172;
-    --line: #CDD2C5;
-    --stamp: #5B3FA0;
-    --stamp-soft: #ECE7F7;
-    --warn: #A8261E;
+    --ink: #25282B;
+    --muted: #5C6066;
+    --line: #DCDFD8;
+    --stamp: #3B7A1E;
+    --stamp-soft: #EAF4E0;
+    --warn: #A84C00;
     --on-stamp: #FFFFFF;
     color-scheme: light;
     box-sizing: border-box;
@@ -25,16 +30,20 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --paper: #14171F; --surface: #1D2130; --ink: #E9EAEE; --muted: #A3A8B6;
-      --line: #343A4C; --stamp: #B7A4F0; --stamp-soft: #2B2544; --warn: #FF8A80; --on-stamp: #14171F;
+      --paper: #141716; --surface: #1C201E; --ink: #ECEDEA; --muted: #A7ABA6;
+      --line: #343A36; --stamp: #8CC659; --stamp-soft: #25331B; --warn: #F4A261; --on-stamp: #141716;
       color-scheme: dark;
     }
+    :root:not([data-theme="light"]) .logo .on-light { display: none; }
+    :root:not([data-theme="light"]) .logo .on-dark { display: block; }
   }
   :root[data-theme="dark"] {
-    --paper: #14171F; --surface: #1D2130; --ink: #E9EAEE; --muted: #A3A8B6;
-    --line: #343A4C; --stamp: #B7A4F0; --stamp-soft: #2B2544; --warn: #FF8A80; --on-stamp: #14171F;
+    --paper: #141716; --surface: #1C201E; --ink: #ECEDEA; --muted: #A7ABA6;
+    --line: #343A36; --stamp: #8CC659; --stamp-soft: #25331B; --warn: #F4A261; --on-stamp: #141716;
     color-scheme: dark;
   }
+  :root[data-theme="dark"] .logo .on-light { display: none; }
+  :root[data-theme="dark"] .logo .on-dark { display: block; }
   *, *::before, *::after { box-sizing: inherit; }
   html { scroll-padding-top: env(safe-area-inset-top, 0px); }
   body {
@@ -44,7 +53,18 @@
   }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem 6rem; }
   header { padding: 3rem 0 1.5rem; max-width: 40rem; }
-  header .org { margin: 0 0 .5rem; color: var(--muted); font-style: italic; }
+  /* Book-spine band echoing the logo's blocks. */
+  .band {
+    height: 8px;
+    background: linear-gradient(90deg,
+      var(--brand-green) 0 14%, var(--brand-orange) 14% 22%, var(--brand-blue) 22% 40%,
+      var(--brand-green) 40% 46%, var(--brand-orange) 46% 70%, var(--brand-blue) 70% 78%,
+      var(--brand-green) 78% 100%);
+  }
+  .logo { display: inline-block; margin: 0 0 1.5rem; }
+  .logo img { display: block; width: 260px; max-width: 70vw; height: auto; }
+  .logo .on-dark { display: none; }
+  .logo:focus-visible { outline: 3px solid var(--stamp); outline-offset: 4px; }
   h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.02; margin: 0 0 1rem; font-weight: 700; letter-spacing: -.01em; }
   header p.lede { margin: 0; color: var(--muted); max-width: 34rem; }
 
@@ -56,7 +76,7 @@
     font: inherit; font-size: 1rem; padding: .5rem 1rem; border-radius: 999px;
     border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
   }
-  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--stamp); color: var(--on-stamp); border-color: var(--stamp); }
   .tab .n { font-variant-numeric: tabular-nums; opacity: .75; margin-left: .35rem; }
 
   .slot { margin-bottom: 2rem; }
@@ -77,7 +97,8 @@
   .ev .clash { grid-column: 2; color: var(--warn); font-size: .95rem; }
 
   aside#mine {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1.5rem;
+    background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--brand-blue);
+    border-radius: 4px; padding: 1.5rem;
   }
   @media (min-width: 920px) { aside#mine { position: sticky; top: calc(1.25rem + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 2.5rem); overflow: auto; } }
   aside h2 { margin: 0 0 .75rem; font-size: 1.6rem; line-height: 1.1; }
@@ -119,9 +140,13 @@
 </style>
 </head>
 <body>
+<div class="band" aria-hidden="true"></div>
 <div class="wrap">
   <header>
-    <p class="org">Wisconsin Book Festival</p>
+    <a class="logo" href="https://www.wisconsinbookfestival.org/">
+      <img class="on-light" src="img/logo-260.png" srcset="img/logo-260.png 1x, img/logo-520.png 2x" width="260" height="97" alt="Wisconsin Book Festival">
+      <img class="on-dark" src="img/logo-dark-260.png" srcset="img/logo-dark-260.png 1x, img/logo-dark-520.png 2x" width="260" height="97" alt="Wisconsin Book Festival">
+    </a>
     <h1>Build your Fall Celebration schedule</h1>
     <p class="lede">Pick the events you want to see. Your picks are saved in this page’s link, so you can email it to yourself, open it on your phone, or share your schedule as an image.</p>
   </header>
@@ -418,27 +443,39 @@
     return lines;
   }
 
+  // Logo for the Story card, exported at exactly the size it's drawn (460×171).
+  // Skipped when opened from file://, where drawing it would block the image export.
+  const STORY_LOGO = { src: 'img/logo-460.png', w: 460, h: 171 };
+  const storyLogo = location.protocol.startsWith('http')
+    ? new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = STORY_LOGO.src; })
+    : Promise.resolve(null);
+
   async function drawCard() {
     await fontsReady;
+    const logo = await storyLogo;
     const W = 1080, H = 1920;
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
-    const INK = '#24242E', STAMP = '#4E3596', RULE = '#8FAAC9', MARGIN = '#C0504D', CARD = '#ECDDB2';
+    // Logo palette: green backdrop, blue rules, orange margin, deep-green stamps.
+    const INK = '#25282B', SUB = '#5C6066', STAMP = '#3B7A1E', RULE = '#98D4D4', MARGIN = '#E27C1D', CARD = '#FFFFFF', BACK = '#7AB443';
 
     // backdrop + library card
-    x.fillStyle = '#2E3B33'; x.fillRect(0, 0, W, H);
+    x.fillStyle = BACK; x.fillRect(0, 0, W, H);
     x.fillStyle = CARD; x.fillRect(60, 90, W - 120, H - 180);
 
-    // header
+    // header: logo, then headline
     x.fillStyle = INK; x.textBaseline = 'alphabetic';
-    x.font = '600 34px Spectral'; x.fillText(DATA.festival, 110, 190);
-    x.font = '700 96px Spectral'; x.fillText('My Fall', 110, 305); x.fillText('Celebration', 110, 400);
-    x.font = 'italic 400 36px Spectral'; x.fillStyle = '#5A5648';
-    x.fillText(DATA.edition.replace('Fall Celebration ', 'Madison, ') , 110, 460);
+    if (logo) x.drawImage(logo, 110, 135, STORY_LOGO.w, STORY_LOGO.h);
+    else { x.font = '600 40px Spectral'; x.fillText(DATA.festival, 110, 230); }
+    let hs = 84; x.font = `700 ${hs}px Spectral`;
+    while (x.measureText('My Fall Celebration').width > W - 220 && hs > 60) x.font = `700 ${--hs}px Spectral`;
+    x.fillText('My Fall Celebration', 110, 400);
+    x.font = 'italic 400 36px Spectral'; x.fillStyle = SUB;
+    x.fillText(DATA.edition.replace('Fall Celebration ', 'Madison, ') , 110, 458);
 
     // table
     const top = 540, bottom = 1660, left = 60, right = W - 60, gutter = 330;
-    x.font = '400 26px Spectral'; x.fillStyle = '#5A5648';
+    x.font = '400 26px Spectral'; x.fillStyle = SUB;
     x.fillText('Date', 110, top - 18); x.fillText('Event', gutter + 30, top - 18);
 
     const list = [...picked].map(id => byId.get(id)).sort(sortEv);
@@ -479,7 +516,7 @@
       wrap(x, ev.title, tw, titleLines).forEach(l => { x.fillText(l, tx, ty); ty += 44 * s; });
       x.font = `italic 400 ${30 * s}px Spectral`;
       x.fillText(wrap(x, ev.authors.join(', '), tw, 1)[0], tx, ty); ty += 38 * s;
-      x.fillStyle = '#5A5648'; x.font = `400 ${26 * s}px Spectral`;
+      x.fillStyle = SUB; x.font = `400 ${26 * s}px Spectral`;
       x.fillText(wrap(x, place(ev), tw, 1)[0], tx, ty);
     });
     if (extra) {

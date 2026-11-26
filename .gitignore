@@ -1,0 +1,12 @@
+# Netlify CLI local state
+.netlify/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json

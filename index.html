@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Build your Fall Celebration schedule | Wisconsin Book Festival</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF0EA;
+    --surface: #FFFFFF;
+    --ink: #1E2433;
+    --muted: #5A6172;
+    --line: #CDD2C5;
+    --stamp: #5B3FA0;
+    --stamp-soft: #ECE7F7;
+    --warn: #A8261E;
+    --on-stamp: #FFFFFF;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14171F; --surface: #1D2130; --ink: #E9EAEE; --muted: #A3A8B6;
+      --line: #343A4C; --stamp: #B7A4F0; --stamp-soft: #2B2544; --warn: #FF8A80; --on-stamp: #14171F;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #14171F; --surface: #1D2130; --ink: #E9EAEE; --muted: #A3A8B6;
+    --line: #343A4C; --stamp: #B7A4F0; --stamp-soft: #2B2544; --warn: #FF8A80; --on-stamp: #14171F;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: inherit; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: Spectral, Georgia, "Times New Roman", serif;
+    font-size: 1.0625rem; line-height: 1.55;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem 6rem; }
+  header { padding: 3rem 0 1.5rem; max-width: 40rem; }
+  header .org { margin: 0 0 .5rem; color: var(--muted); font-style: italic; }
+  h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.02; margin: 0 0 1rem; font-weight: 700; letter-spacing: -.01em; }
+  header p.lede { margin: 0; color: var(--muted); max-width: 34rem; }
+
+  .layout { display: grid; gap: 2.5rem; }
+  @media (min-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
+
+  .tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1.5rem; }
+  .tab {
+    font: inherit; font-size: 1rem; padding: .5rem 1rem; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .tab .n { font-variant-numeric: tabular-nums; opacity: .75; margin-left: .35rem; }
+
+  .slot { margin-bottom: 2rem; }
+  .slot h2 { font-size: 1.25rem; font-style: italic; font-weight: 400; margin: 0 0 .25rem; color: var(--muted); }
+  .ev {
+    display: grid; grid-template-columns: 1.75rem 1fr; gap: .25rem .75rem;
+    padding: .9rem .75rem .9rem .5rem; border-top: 1px solid var(--line);
+    border-left: 4px solid transparent; cursor: pointer;
+  }
+  .ev:last-child { border-bottom: 1px solid var(--line); }
+  .ev:has(input:checked) { background: var(--stamp-soft); border-left-color: var(--stamp); }
+  .ev input { width: 1.2rem; height: 1.2rem; margin: .3rem 0 0; accent-color: var(--stamp); cursor: pointer; }
+  .ev input:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+  .ev .title { font-weight: 600; font-size: 1.15rem; line-height: 1.3; }
+  .ev .who { font-style: italic; }
+  .ev .where { color: var(--muted); font-size: .95rem; }
+  .ev .note-ev { font-size: .9rem; font-style: italic; color: var(--stamp); }
+  .ev .clash { grid-column: 2; color: var(--warn); font-size: .95rem; }
+
+  aside#mine {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1.5rem;
+  }
+  @media (min-width: 920px) { aside#mine { position: sticky; top: calc(1.25rem + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 2.5rem); overflow: auto; } }
+  aside h2 { margin: 0 0 .75rem; font-size: 1.6rem; line-height: 1.1; }
+  .empty { color: var(--muted); margin: 0 0 1rem; }
+  .mday { margin: 1rem 0 .25rem; font-weight: 600; }
+  .mlist { list-style: none; margin: 0; padding: 0; }
+  .mlist li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--line); font-size: .98rem; line-height: 1.35; }
+  .mlist .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mlist .clash { display: block; color: var(--warn); font-size: .88rem; }
+  .rm { font: inherit; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 .25rem; font-size: 1.2rem; line-height: 1; }
+  .rm:focus-visible, .btn:focus-visible, .tab:focus-visible, .bar:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+
+  .preview { margin: 1.25rem 0; text-align: center; }
+  .preview img { width: 180px; max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .btn {
+    font: inherit; font-size: .98rem; padding: .65rem .75rem; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+  }
+  .btn.primary { grid-column: 1 / -1; background: var(--stamp); color: var(--on-stamp); border-color: var(--stamp); font-weight: 600; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .clear { margin-top: .75rem; background: none; border: 0; padding: 0; font: inherit; font-size: .9rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .note { margin: 1rem 0 0; color: var(--muted); font-size: .88rem; }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    padding: .9rem 1.25rem calc(.9rem + env(safe-area-inset-bottom, 0px));
+    background: var(--ink); color: var(--paper); text-decoration: none; text-align: center; font-weight: 600;
+  }
+  @media (min-width: 920px) { .bar { display: none; } }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font-size: .95rem;
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10;
+  }
+  .toast.show { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="org">Wisconsin Book Festival</p>
+    <h1>Build your Fall Celebration schedule</h1>
+    <p class="lede">Pick the events you want to see. Your picks are saved in this page’s link, so you can email it to yourself, open it on your phone, or share your schedule as an image.</p>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div class="tabs" role="tablist" aria-label="Festival days" id="tabs"></div>
+      <div id="day" role="tabpanel"></div>
+    </main>
+
+    <aside id="mine" aria-labelledby="mine-h">
+      <h2 id="mine-h">Your schedule</h2>
+      <div id="mine-list"></div>
+      <div class="preview" id="preview" hidden><img id="preview-img" alt="Preview of your shareable schedule image"></div>
+      <div class="actions">
+        <button class="btn primary" id="share" type="button">Share image</button>
+        <button class="btn" id="copy" type="button">Copy link</button>
+        <button class="btn" id="email" type="button">Email it to me</button>
+        <button class="btn" id="ics" type="button" style="grid-column: 1 / -1">Add to calendar (.ics)</button>
+      </div>
+      <button class="clear" id="clear" type="button">Clear all picks</button>
+      <p class="note">Times can change before the festival. Check each event’s page on wisconsinbookfestival.org.</p>
+    </aside>
+  </div>
+
+  <footer>Prototype built on the 2026 Fall Celebration lineup.</footer>
+</div>
+
+<a class="bar" href="#mine" id="bar">See your schedule</a>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!--
+  EVENT DATA
+  Swap this block for next year's lineup (or load it from events.json at build time).
+  `slug` is each event's permanent identity (from its URL on wisconsinbookfestival.org).
+  `id` is the short number used in share links: assign once, never renumber or reuse.
+  `note` is optional and shows under the event (e.g. registration required).
+  Retired ids (do not reuse): 31 (Charlotte Zolotow Lecture, removed).
+-->
+<script type="application/json" id="event-data">
+{
+  "festival": "Wisconsin Book Festival",
+  "edition": "Fall Celebration 2026",
+  "events": [
+    {"id": 1, "slug": "another-name-red", "title": "Another Name for Red", "authors": ["Amber Blaeser-Wardzala"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/another-name-red"},
+    {"id": 26, "slug": "forest-imaginaries-how-african-novels-think", "title": "Forest Imaginaries: How African Novels Think", "authors": ["Ainehi Edoro-Glines"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/forest-imaginaries-how-african-novels-think"},
+    {"id": 27, "slug": "homesick-world-unknown", "title": "Homesick for a World Unknown", "authors": ["Miriam Horn"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/homesick-world-unknown", "note": "Registration requested"},
+    {"id": 28, "slug": "every-living-creature", "title": "Every Living Creature", "authors": ["Dr. Joshua Mezrich"], "date": "2026-10-15", "start": "19:00", "end": "20:00", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/every-living-creature"},
+    {"id": 29, "slug": "kings-and-pawns-jackie-robinson-and-paul-robeson-america", "title": "Kings and Pawns: Jackie Robinson and Paul Robeson in America", "authors": ["Howard Bryant"], "date": "2026-10-15", "start": "19:00", "end": "20:00", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/kings-and-pawns-jackie-robinson-and-paul-robeson-america"},
+    {"id": 30, "slug": "names-new-world", "title": "The Names of the New World", "authors": ["Kawai Strong Washburn"], "date": "2026-10-15", "start": "19:00", "end": "20:00", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/names-new-world"},
+    {"id": 2, "slug": "lambeau-ladies-boundary-breaking-women-behind-lombardis-packers", "title": "Lambeau Ladies: The Boundary-Breaking Women Behind Lombardi’s Packers", "authors": ["Laura Kostelnik Biskupic", "Katherine Biskupic"], "date": "2026-10-16", "start": "16:30", "end": "17:30", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/lambeau-ladies-boundary-breaking-women-behind-lombardis-packers"},
+    {"id": 3, "slug": "sutra-americana", "title": "Sutra Americana", "authors": ["Monona Wali"], "date": "2026-10-16", "start": "16:30", "end": "17:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/sutra-americana"},
+    {"id": 4, "slug": "tell-two-friends", "title": "Tell Two Friends", "authors": ["Ann Garvin"], "date": "2026-10-16", "start": "16:30", "end": "17:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/tell-two-friends"},
+    {"id": 5, "slug": "best-science-stories-and-how-they-work-collection-commentary", "title": "The Best Science Stories and How They Work", "authors": ["Siri Carpenter"], "date": "2026-10-16", "start": "16:30", "end": "17:30", "venue": "Discovery Building", "room": "DeLuca Forum", "url": "https://www.wisconsinbookfestival.org/events/best-science-stories-and-how-they-work-collection-commentary"},
+    {"id": 6, "slug": "will-and-attention", "title": "Will and Attention", "authors": ["Meghan O’Gieblyn"], "date": "2026-10-16", "start": "16:30", "end": "17:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/will-and-attention"},
+    {"id": 7, "slug": "hemlock", "title": "Hemlock", "authors": ["Melissa Faliveno"], "date": "2026-10-16", "start": "18:00", "end": "19:00", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/hemlock"},
+    {"id": 8, "slug": "hidden-creatures", "title": "Hidden Creatures", "authors": ["Dino Martins"], "date": "2026-10-16", "start": "18:00", "end": "19:00", "venue": "Discovery Building", "room": "DeLuca Forum", "url": "https://www.wisconsinbookfestival.org/events/hidden-creatures"},
+    {"id": 9, "slug": "it-never-ending-rise-and-fall-strokes-and-rock-n-roll", "title": "Is This It: The Never Ending Rise and Fall of the Strokes (and Rock ’n’ Roll)", "authors": ["Steven Hyden"], "date": "2026-10-16", "start": "18:00", "end": "19:00", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/it-never-ending-rise-and-fall-strokes-and-rock-n-roll"},
+    {"id": 10, "slug": "stillhere-wisconsin-women-poets-work-life-and-long-haul", "title": "Still/Here: Wisconsin Women Poets on Work, Life, and the Long Haul", "authors": ["Wendy Vardaman", "Sarah Sadie", "Cathryn Cofell", "C. Kubasta", "Emilie Lindemann", "Lisa Vihos"], "date": "2026-10-16", "start": "18:00", "end": "19:00", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/stillhere-wisconsin-women-poets-work-life-and-long-haul"},
+    {"id": 11, "slug": "children", "title": "The Children", "authors": ["Melissa Albert"], "date": "2026-10-16", "start": "18:00", "end": "19:00", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/children"},
+    {"id": 12, "slug": "current-and-former-poets-laureate-wisconsin-25th-anniversary-reading", "title": "Current and Former Poets Laureate in Wisconsin: A 25th Anniversary Reading", "authors": ["Brenda Cárdenas", "Angie Trudell Vasquez", "Oscar Mireles"], "date": "2026-10-16", "start": "19:30", "end": "20:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/current-and-former-poets-laureate-wisconsin-25th-anniversary-reading"},
+    {"id": 13, "slug": "sanctuary", "title": "Sanctuary", "authors": ["James (DeVita) Cleary"], "date": "2026-10-16", "start": "19:30", "end": "20:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/sanctuary"},
+    {"id": 14, "slug": "spooky-rivers", "title": "Spooky Rivers", "authors": ["Geo Rutherford"], "date": "2026-10-16", "start": "19:30", "end": "20:30", "venue": "Discovery Building", "room": "DeLuca Forum", "url": "https://www.wisconsinbookfestival.org/events/spooky-rivers"},
+    {"id": 15, "slug": "two-saddest-kitchens", "title": "The Two Saddest Kitchens", "authors": ["Roz Chast", "Jason Adam Katzenstein"], "date": "2026-10-16", "start": "19:30", "end": "20:30", "venue": "Central Library", "room": "Community Rooms 301 & 302", "url": "https://www.wisconsinbookfestival.org/events/two-saddest-kitchens"},
+    {"id": 16, "slug": "staying-alive-poetry-reading-and-discussion", "title": "Staying Alive: A Poetry Reading and Discussion", "authors": ["Derrick Austin", "Rebekah Denison Hewitt", "Dylan Weir"], "date": "2026-10-16", "start": "21:00", "end": "22:00", "venue": "Central Library", "room": "Community Rooms 301 & 302", "url": "https://www.wisconsinbookfestival.org/events/staying-alive-poetry-reading-and-discussion"},
+    {"id": 17, "slug": "we-read-2026-youth-voices-writing-contest-authors-reception", "title": "WE READ 2026 Youth Voices Writing Contest: Authors Reception", "authors": ["Eloise Anderson", "Alayna Yang", "Olivia Lubcke"], "date": "2026-10-17", "start": "09:30", "end": "10:30", "venue": "Central Library", "room": "Lower-Level Program Room, Children’s Area", "url": "https://www.wisconsinbookfestival.org/events/we-read-2026-youth-voices-writing-contest-authors-reception"},
+    {"id": 18, "slug": "bakers-dozen", "title": "Baker’s Dozen", "authors": ["Dasha Kelly"], "date": "2026-10-17", "start": "10:30", "end": "11:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/bakers-dozen"},
+    {"id": 19, "slug": "chasing-lewiss-monkeyflower", "title": "Chasing Lewis’s Monkeyflower", "authors": ["Elizabeth Adelman"], "date": "2026-10-17", "start": "10:30", "end": "11:30", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/chasing-lewiss-monkeyflower"},
+    {"id": 20, "slug": "engineer-someday", "title": "Engineer Someday", "authors": ["Jay Flores"], "date": "2026-10-17", "start": "10:30", "end": "11:30", "venue": "Central Library", "room": "Lower-Level Program Room, Children’s Area", "url": "https://www.wisconsinbookfestival.org/events/engineer-someday"},
+    {"id": 21, "slug": "four-wives-and-five-deaths-richard-milford", "title": "The Four Wives and Five Deaths of Richard Milford", "authors": ["Nafissa Thompson-Spires"], "date": "2026-10-17", "start": "10:30", "end": "11:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/four-wives-and-five-deaths-richard-milford"},
+    {"id": 22, "slug": "how-bright-path-grows-untold-story-women-who-made-march-washington", "title": "How Bright the Path Grows: The Untold Story of the Women Who Made the March on Washington", "authors": ["Marcia Chatelain"], "date": "2026-10-17", "start": "12:00", "end": "13:00", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/how-bright-path-grows-untold-story-women-who-made-march-washington"},
+    {"id": 23, "slug": "puerto-rico-past-present-and-future", "title": "Puerto Rico: Past, Present, and Future", "authors": ["Jorell Meléndez-Badillo", "Aurora Santiago Ortiz"], "date": "2026-10-17", "start": "12:00", "end": "13:00", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/puerto-rico-past-present-and-future"},
+    {"id": 24, "slug": "those-who-vanish", "title": "Those Who Vanish", "authors": ["Patricia Grace King"], "date": "2026-10-17", "start": "12:00", "end": "13:00", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/those-who-vanish"},
+    {"id": 25, "slug": "unpasteurized-inga-recipes-and-reflections-food-farming-and-finding-your-way-back", "title": "Unpasteurized Inga: Recipes and Reflections on Food, Farming, and Finding Your Way Back", "authors": ["Inga Orth"], "date": "2026-10-17", "start": "12:00", "end": "13:00", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/unpasteurized-inga-recipes-and-reflections-food-farming-and-finding-your-way-back"},
+    {"id": 32, "slug": "dispelling-dementia-narratives-loss-and-resilience", "title": "Dispelling Dementia: Narratives of Loss and Resilience", "authors": ["Dr. Nathaniel Chin", "Robert Kolker"], "date": "2026-10-17", "start": "13:30", "end": "14:30", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/dispelling-dementia-narratives-loss-and-resilience"},
+    {"id": 33, "slug": "trees", "title": "In Trees", "authors": ["Robert Moor"], "date": "2026-10-17", "start": "13:30", "end": "14:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/trees"},
+    {"id": 34, "slug": "red-ants", "title": "Red Ants", "authors": ["Kimberly Blaeser"], "date": "2026-10-17", "start": "13:30", "end": "14:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/red-ants"},
+    {"id": 35, "slug": "seekers-deer-creek", "title": "The Seekers of Deer Creek", "authors": ["Thao Thai"], "date": "2026-10-17", "start": "13:30", "end": "14:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/seekers-deer-creek"},
+    {"id": 36, "slug": "womb-ones-own", "title": "A Womb of One’s Own", "authors": ["Tara Mulder"], "date": "2026-10-17", "start": "15:00", "end": "16:00", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/womb-ones-own"},
+    {"id": 37, "slug": "histories-self-discovery-writing-african-diaspora", "title": "Histories & Self-Discovery: Writing the African Diaspora", "authors": ["Kiki Petrosino", "Michael Imossan"], "date": "2026-10-17", "start": "15:00", "end": "16:00", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/histories-self-discovery-writing-african-diaspora"},
+    {"id": 38, "slug": "end-violence", "title": "The End of Violence", "authors": ["Dr. Gary Slutkin"], "date": "2026-10-17", "start": "15:00", "end": "16:00", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/end-violence"},
+    {"id": 39, "slug": "true-confessions-first-lady-freeman", "title": "The True Confessions of First Lady Freeman", "authors": ["Deesha Philyaw"], "date": "2026-10-17", "start": "15:00", "end": "16:00", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/true-confessions-first-lady-freeman"},
+    {"id": 40, "slug": "canon", "title": "Canon", "authors": ["Paige Lewis"], "date": "2026-10-17", "start": "16:30", "end": "17:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/canon"},
+    {"id": 41, "slug": "languages-wild", "title": "Languages of the Wild", "authors": ["Kimberly Blaeser", "Heather Swan", "Krissy Kludt"], "date": "2026-10-17", "start": "16:30", "end": "17:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/languages-wild"},
+    {"id": 42, "slug": "stone-age-astronaut", "title": "Stone Age Astronaut", "authors": ["Liam Callanan"], "date": "2026-10-17", "start": "16:30", "end": "17:30", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/stone-age-astronaut"},
+    {"id": 43, "slug": "fix-saving-america-corruption-mob-style-government", "title": "The Fix: Saving America from the Corruption of a Mob-Style Government", "authors": ["Barbara McQuade"], "date": "2026-10-17", "start": "16:30", "end": "17:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/fix-saving-america-corruption-mob-style-government"},
+    {"id": 44, "slug": "sunrise", "title": "Sunrise", "authors": ["Téa Obreht"], "date": "2026-10-17", "start": "18:00", "end": "19:00", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/sunrise"},
+    {"id": 45, "slug": "plan-how-end-americas-meltdown-and-save-democracy", "title": "This Is the Plan: How to End America’s Meltdown and Save Democracy", "authors": ["Ben Wikler"], "date": "2026-10-17", "start": "18:00", "end": "19:00", "venue": "Central Library", "room": "Community Rooms 301 & 302", "url": "https://www.wisconsinbookfestival.org/events/plan-how-end-americas-meltdown-and-save-democracy"},
+    {"id": 46, "slug": "brewers-butchers-how-beer-sausage-shaped-wisconsin-history", "title": "Brewers & Butchers: How Beer & Sausage Shaped Wisconsin History", "authors": ["Robin Shepard", "Jesse Brookstein"], "date": "2026-10-17", "start": "19:30", "end": "20:30", "venue": "Central Library", "room": "Community Rooms 301 & 302", "url": "https://www.wisconsinbookfestival.org/events/brewers-butchers-how-beer-sausage-shaped-wisconsin-history"},
+    {"id": 47, "slug": "suspects-sleuths-and-secrets-mystery-writers-talk-murder", "title": "Suspects, Sleuths, and Secrets: Mystery Writers Talk Murder", "authors": ["Sue Berg", "Patricia Skalka", "Roger Skrypczak"], "date": "2026-10-17", "start": "19:30", "end": "20:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/suspects-sleuths-and-secrets-mystery-writers-talk-murder"},
+    {"id": 48, "slug": "spirits", "title": "The Spirits", "authors": ["Bonnie Jo Campbell"], "date": "2026-10-17", "start": "19:30", "end": "20:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/spirits"},
+    {"id": 49, "slug": "away-me", "title": "Away to Me", "authors": ["Patricia McConnell"], "date": "2026-10-18", "start": "10:30", "end": "11:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/away-me"},
+    {"id": 50, "slug": "brave-voices-rising", "title": "Brave Voices Rising", "authors": ["Kate McKinney", "Brooke Running", "Patty Schlafer"], "date": "2026-10-18", "start": "10:30", "end": "11:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/brave-voices-rising"},
+    {"id": 51, "slug": "burn-haystack", "title": "Burn the Haystack", "authors": ["Jennie Young"], "date": "2026-10-18", "start": "10:30", "end": "11:30", "venue": "Central Library", "room": "Community Room 302", "url": "https://www.wisconsinbookfestival.org/events/burn-haystack"},
+    {"id": 52, "slug": "take-me-you", "title": "Take Me With You", "authors": ["Steven Rowley"], "date": "2026-10-18", "start": "10:30", "end": "11:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/take-me-you"},
+    {"id": 53, "slug": "action-words-memoir-activism", "title": "Action Into Words: A Memoir of Activism", "authors": ["Peggy Rozga"], "date": "2026-10-18", "start": "12:00", "end": "13:00", "venue": "Madison Museum of Contemporary Art", "room": "", "url": "https://www.wisconsinbookfestival.org/events/action-words-memoir-activism"},
+    {"id": 54, "slug": "ulysses-s-cat", "title": "Ulysses S. Cat", "authors": ["Scott Simon"], "date": "2026-10-18", "start": "12:00", "end": "13:00", "venue": "Central Library", "room": "Community Rooms 301 & 302", "url": "https://www.wisconsinbookfestival.org/events/ulysses-s-cat"},
+    {"id": 55, "slug": "zameen-pakistani-roots-wisconsin-soil", "title": "Zameen: Pakistani Roots, Wisconsin Soil", "authors": ["Sultan Ahmed", "Kayla Gendron"], "date": "2026-10-18", "start": "12:00", "end": "13:00", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/zameen-pakistani-roots-wisconsin-soil"},
+    {"id": 56, "slug": "little-more-social-how-small-choices-create-unexpected-happiness-health-and-connection", "title": "A Little More Social: How Small Choices Create Unexpected Happiness, Health, and Connection", "authors": ["Nicholas Epley"], "date": "2026-10-18", "start": "13:30", "end": "14:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/little-more-social-how-small-choices-create-unexpected-happiness-health-and-connection"},
+    {"id": 57, "slug": "mothsblood", "title": "Mothsblood", "authors": ["Lynn D. Jung"], "date": "2026-10-18", "start": "13:30", "end": "14:30", "venue": "Madison Museum of Contemporary Art", "room": "Lecture Hall", "url": "https://www.wisconsinbookfestival.org/events/mothsblood"},
+    {"id": 58, "slug": "poppy-kevin-henkes-and-jane-hamilton-writing-family-life", "title": "Poppy: Kevin Henkes and Jane Hamilton on Writing Family Life", "authors": ["Kevin Henkes", "Jane Hamilton"], "date": "2026-10-18", "start": "13:30", "end": "14:30", "venue": "Central Library", "room": "Community Rooms 301 & 302", "url": "https://www.wisconsinbookfestival.org/events/poppy-kevin-henkes-and-jane-hamilton-writing-family-life"}
+  ]
+}
+</script>
+
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('event-data').textContent);
+  const EVENTS = DATA.events;
+  const byId = new Map(EVENTS.map(e => [e.id, e]));
+  const DAYS = [...new Set(EVENTS.map(e => e.date))].sort();
+  const STORE_KEY = 'wbf-picks-' + DATA.edition;
+  const picked = new Set();
+  let activeDay = DAYS[0];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- formatting ----------
+  const dayDate = d => new Date(d + 'T12:00:00');
+  const dayLong = d => dayDate(d).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  const dayShort = d => dayDate(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  function t12(hm) {
+    const [h, m] = hm.split(':').map(Number);
+    return { text: ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0'), mer: h < 12 ? 'am' : 'pm' };
+  }
+  function range(s, e) {
+    const a = t12(s), b = t12(e);
+    return a.mer === b.mer ? `${a.text}–${b.text} ${b.mer}` : `${a.text} ${a.mer}–${b.text} ${b.mer}`;
+  }
+  const startLabel = s => { const a = t12(s); return `${a.text} ${a.mer}`; };
+  const place = ev => ev.room ? `${ev.venue}, ${ev.room}` : ev.venue;
+  const sortEv = (a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.title.localeCompare(b.title);
+  const overlaps = (a, b) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
+  const clashesFor = ev => [...picked].map(id => byId.get(id)).filter(o => overlaps(ev, o));
+
+  // ---------- state ----------
+  function readHash() {
+    const m = location.hash.match(/^#s-([\d.]+)$/);
+    if (!m) return null;
+    return m[1].split('.').filter(Boolean).map(Number);
+  }
+  function persist() {
+    const ids = [...picked].sort((a, b) => a - b);
+    const hash = ids.length ? '#s-' + ids.join('.') : '';
+    history.replaceState(null, '', location.pathname + location.search + hash);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(ids)); } catch (e) { /* storage unavailable */ }
+  }
+  function init() {
+    let ids = readHash();
+    const fromLink = !!ids;
+    if (!ids) {
+      try { ids = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { ids = []; }
+    }
+    const known = ids.filter(id => byId.has(id));
+    known.forEach(id => picked.add(id));
+    if (fromLink && known.length < ids.length) {
+      const n = ids.length - known.length;
+      toast(`${n} event${n > 1 ? 's' : ''} in this link ${n > 1 ? 'are' : 'is'} no longer on the schedule`);
+    }
+    if (known.length) activeDay = [...picked].map(id => byId.get(id)).sort(sortEv)[0].date;
+    persist();
+  }
+
+  // ---------- rendering ----------
+  function renderTabs() {
+    $('tabs').innerHTML = DAYS.map(d => {
+      const n = EVENTS.filter(e => e.date === d && picked.has(e.id)).length;
+      return `<button class="tab" role="tab" type="button" data-day="${d}" aria-selected="${d === activeDay}">${esc(dayShort(d))}${n ? `<span class="n">(${n})</span>` : ''}</button>`;
+    }).join('');
+  }
+  function renderDay() {
+    const evs = EVENTS.filter(e => e.date === activeDay).sort(sortEv);
+    const slots = new Map();
+    evs.forEach(e => { const k = e.start + '|' + e.end; if (!slots.has(k)) slots.set(k, []); slots.get(k).push(e); });
+    $('day').innerHTML = [...slots].map(([k, list]) => {
+      const [s, e] = k.split('|');
+      return `<section class="slot"><h2>${range(s, e)}</h2>${list.map(ev => {
+        const on = picked.has(ev.id);
+        const cl = on ? clashesFor(ev) : [];
+        return `<label class="ev">
+          <input type="checkbox" data-id="${ev.id}" ${on ? 'checked' : ''}>
+          <span><span class="title">${esc(ev.title)}</span><br>
+          <span class="who">${esc(ev.authors.join(', '))}</span><br>
+          <span class="where">${esc(place(ev))}</span>${ev.note ? `<br><span class="note-ev">${esc(ev.note)}</span>` : ''}</span>
+          ${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}
+        </label>`;
+      }).join('')}</section>`;
+    }).join('');
+  }
+  function renderMine() {
+    const list = [...picked].map(id => byId.get(id)).sort(sortEv);
+    const has = list.length > 0;
+    ['share', 'copy', 'email', 'ics'].forEach(id => $(id).disabled = !has);
+    $('clear').hidden = !has;
+    $('bar').textContent = has ? `See your schedule (${list.length})` : 'See your schedule';
+    if (!has) {
+      $('mine-list').innerHTML = '<p class="empty">Pick events from the schedule and they’ll show up here.</p>';
+      $('preview').hidden = true;
+      return;
+    }
+    let html = '';
+    DAYS.forEach(d => {
+      const dl = list.filter(e => e.date === d);
+      if (!dl.length) return;
+      html += `<p class="mday">${esc(dayLong(d))}</p><ul class="mlist">` + dl.map(ev => {
+        const cl = clashesFor(ev);
+        return `<li><span class="t">${startLabel(ev.start)}</span>
+          <span>${esc(ev.title)}${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}</span>
+          <button class="rm" type="button" data-rm="${ev.id}" aria-label="Remove ${esc(ev.title)}">×</button></li>`;
+      }).join('') + '</ul>';
+    });
+    $('mine-list').innerHTML = html;
+    schedulePreview();
+  }
+  function renderAll() { renderTabs(); renderDay(); renderMine(); }
+
+  // ---------- events ----------
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-day]'); if (!b) return;
+    activeDay = b.dataset.day; renderTabs(); renderDay();
+  });
+  $('day').addEventListener('change', e => {
+    const id = Number(e.target.dataset.id); if (!id) return;
+    e.target.checked ? picked.add(id) : picked.delete(id);
+    persist(); renderAll();
+  });
+  $('mine-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    picked.delete(Number(b.dataset.rm)); persist(); renderAll();
+  });
+  $('clear').addEventListener('click', () => {
+    if (!confirm('Clear all of your picks?')) return;
+    picked.clear(); persist(); renderAll();
+  });
+  window.addEventListener('hashchange', () => {
+    const ids = readHash(); if (!ids) return;
+    picked.clear(); ids.filter(id => byId.has(id)).forEach(id => picked.add(id)); renderAll();
+  });
+
+  // ---------- link, email, calendar ----------
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
+    catch (e) { prompt('Copy this link:', location.href); }
+  });
+  $('email').addEventListener('click', () => {
+    const list = [...picked].map(id => byId.get(id)).sort(sortEv);
+    const lines = list.map(ev => `${dayShort(ev.date)}, ${startLabel(ev.start)}: ${ev.title} (${place(ev)})`);
+    const body = `My ${DATA.festival} schedule:\n\n${lines.join('\n')}\n\nOpen or edit it here:\n${location.href}`;
+    location.href = `mailto:?subject=${encodeURIComponent('My ' + DATA.festival + ' schedule')}&body=${encodeURIComponent(body)}`;
+  });
+  $('ics').addEventListener('click', () => {
+    const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const dt = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
+    const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wisconsin Book Festival//Schedule builder//EN', 'CALSCALE:GREGORIAN'];
+    [...picked].map(id => byId.get(id)).sort(sortEv).forEach(ev => {
+      out.push('BEGIN:VEVENT', `UID:wbf-${ev.date.slice(0, 4)}-${ev.id}@schedule-builder`, `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=America/Chicago:${dt(ev.date, ev.start)}`, `DTEND;TZID=America/Chicago:${dt(ev.date, ev.end)}`,
+        `SUMMARY:${icsEsc(ev.title)}`, `LOCATION:${icsEsc(place(ev))}`,
+        `DESCRIPTION:${icsEsc(ev.authors.join(', ') + '\n' + ev.url)}`, `URL:${ev.url}`, 'END:VEVENT');
+    });
+    out.push('END:VCALENDAR');
+    download(new Blob([out.join('\r\n')], { type: 'text/calendar' }), 'book-festival-schedule.ics');
+  });
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // ---------- shareable image (1080×1920, Instagram Story size) ----------
+  const fontsReady = Promise.all([
+    '700 44px "Courier Prime"', '400 34px "Courier Prime"', '600 38px Spectral',
+    'italic 400 30px Spectral', '700 96px Spectral', '400 26px Spectral'
+  ].map(f => document.fonts.load(f))).catch(() => {});
+
+  function wrap(ctx, text, maxW, maxLines) {
+    const words = text.split(' '); const lines = []; let line = ''; let cut = false;
+    for (const w of words) {
+      const t = line ? line + ' ' + w : w;
+      if (ctx.measureText(t).width > maxW && line) {
+        lines.push(line); line = w;
+        if (lines.length === maxLines) { cut = true; line = ''; break; }
+      } else line = t;
+    }
+    if (line) lines.push(line);
+    if (cut) {
+      let last = lines[lines.length - 1];
+      while (last && ctx.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+      lines[lines.length - 1] = last.trimEnd() + '…';
+    }
+    return lines;
+  }
+
+  async function drawCard() {
+    await fontsReady;
+    const W = 1080, H = 1920;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const INK = '#24242E', STAMP = '#4E3596', RULE = '#8FAAC9', MARGIN = '#C0504D', CARD = '#ECDDB2';
+
+    // backdrop + library card
+    x.fillStyle = '#2E3B33'; x.fillRect(0, 0, W, H);
+    x.fillStyle = CARD; x.fillRect(60, 90, W - 120, H - 180);
+
+    // header
+    x.fillStyle = INK; x.textBaseline = 'alphabetic';
+    x.font = '600 34px Spectral'; x.fillText(DATA.festival, 110, 190);
+    x.font = '700 96px Spectral'; x.fillText('My Fall', 110, 305); x.fillText('Celebration', 110, 400);
+    x.font = 'italic 400 36px Spectral'; x.fillStyle = '#5A5648';
+    x.fillText(DATA.edition.replace('Fall Celebration ', 'Madison, ') , 110, 460);
+
+    // table
+    const top = 540, bottom = 1660, left = 60, right = W - 60, gutter = 330;
+    x.font = '400 26px Spectral'; x.fillStyle = '#5A5648';
+    x.fillText('Date', 110, top - 18); x.fillText('Event', gutter + 30, top - 18);
+
+    const list = [...picked].map(id => byId.get(id)).sort(sortEv);
+    const MAX = 12;
+    const shown = list.slice(0, list.length > MAX ? MAX - 1 : MAX);
+    const extra = list.length - shown.length;
+    const rows = shown.length + (extra ? 1 : 0);
+    const rowH = Math.min(200, (bottom - top) / Math.max(rows, 5));
+    const s = Math.max(0.55, Math.min(1, rowH / 200));
+    const titleLines = rowH < 150 ? 1 : 2;
+
+    // ruled lines
+    x.strokeStyle = RULE; x.lineWidth = 2;
+    const ruleCount = Math.floor((bottom - top) / rowH);
+    for (let i = 0; i <= ruleCount; i++) { const y = top + i * rowH; x.beginPath(); x.moveTo(left, y); x.lineTo(right, y); x.stroke(); }
+    x.strokeStyle = MARGIN; x.beginPath(); x.moveTo(gutter, top - 60); x.lineTo(gutter, top + ruleCount * rowH); x.stroke();
+
+    shown.forEach((ev, i) => {
+      const y = top + i * rowH;
+      // rubber stamp: date + time, slightly askew
+      x.save();
+      x.translate(110, y + rowH / 2);
+      x.rotate(((ev.id * 37) % 7 - 3) * 0.012);
+      x.globalAlpha = 0.88; x.fillStyle = STAMP; x.strokeStyle = STAMP;
+      const d = dayDate(ev.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
+      x.font = `700 ${44 * s}px "Courier Prime"`;
+      const dw = x.measureText(d).width;
+      x.lineWidth = 3 * s; x.strokeRect(-10 * s, -52 * s, dw + 20 * s, 60 * s);
+      x.fillText(d, 0, -8 * s);
+      x.font = `400 ${34 * s}px "Courier Prime"`;
+      x.fillText(startLabel(ev.start).toUpperCase(), 0, 42 * s);
+      x.restore();
+
+      // title, author, room
+      const tx = gutter + 30, tw = right - tx - 40;
+      let ty = y + 50 * s;
+      x.fillStyle = INK; x.font = `600 ${38 * s}px Spectral`;
+      wrap(x, ev.title, tw, titleLines).forEach(l => { x.fillText(l, tx, ty); ty += 44 * s; });
+      x.font = `italic 400 ${30 * s}px Spectral`;
+      x.fillText(wrap(x, ev.authors.join(', '), tw, 1)[0], tx, ty); ty += 38 * s;
+      x.fillStyle = '#5A5648'; x.font = `400 ${26 * s}px Spectral`;
+      x.fillText(wrap(x, place(ev), tw, 1)[0], tx, ty);
+    });
+    if (extra) {
+      x.fillStyle = INK; x.font = `italic 400 ${34 * s}px Spectral`;
+      x.fillText(`and ${extra} more event${extra > 1 ? 's' : ''}`, gutter + 30, top + shown.length * rowH + rowH / 2 + 10);
+    }
+
+    // footer
+    x.fillStyle = INK; x.font = 'italic 400 34px Spectral';
+    x.fillText('#wibookfest', 110, 1760);
+    x.textAlign = 'right'; x.fillText('wisconsinbookfestival.org', W - 110, 1760);
+    return c;
+  }
+
+  let previewTimer;
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(async () => {
+      if (!picked.size) return;
+      const c = await drawCard();
+      $('preview-img').src = c.toDataURL('image/png');
+      $('preview').hidden = false;
+    }, 150);
+  }
+
+  $('share').addEventListener('click', async () => {
+    const c = await drawCard();
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'my-book-festival-schedule.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'My Fall Celebration schedule' }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    download(blob, file.name);
+    toast('Image saved. Post it from your photos.');
+  });
+
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  init();
+  renderAll();
+})();
+</script>
+</body>
+</html>

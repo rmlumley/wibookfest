@@ -95,6 +95,15 @@
   .ev .where { color: var(--muted); font-size: .95rem; }
   .ev .note-ev { font-size: .9rem; font-style: italic; color: var(--stamp); }
   .ev .clash { grid-column: 2; color: var(--warn); font-size: .95rem; }
+  /* Link inside the pick row: clicking it opens the page without toggling the pick. */
+  .ev .more {
+    display: inline-block; margin-top: .15rem; padding: .2rem 0;
+    font-size: .92rem; color: var(--stamp); text-underline-offset: .18em;
+  }
+  .ev .more:hover { text-decoration-thickness: 2px; }
+  .ev .more:focus-visible, .mlist a:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; border-radius: 2px; }
+  .mlist a { color: inherit; text-decoration-color: var(--line); text-underline-offset: .18em; }
+  .mlist a:hover { color: var(--stamp); text-decoration-color: currentColor; }
 
   aside#mine {
     background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--brand-blue);
@@ -331,7 +340,8 @@
           <input type="checkbox" data-id="${ev.id}" ${on ? 'checked' : ''}>
           <span><span class="title">${esc(ev.title)}</span><br>
           <span class="who">${esc(ev.authors.join(', '))}</span><br>
-          <span class="where">${esc(place(ev))}</span>${ev.note ? `<br><span class="note-ev">${esc(ev.note)}</span>` : ''}</span>
+          <span class="where">${esc(place(ev))}</span>${ev.note ? `<br><span class="note-ev">${esc(ev.note)}</span>` : ''}<br>
+          <a class="more" href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="Event details: ${esc(ev.title)} (opens in a new tab)">Event details <span aria-hidden="true">↗</span></a></span>
           ${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}
         </label>`;
       }).join('')}</section>`;
@@ -355,7 +365,7 @@
       html += `<p class="mday">${esc(dayLong(d))}</p><ul class="mlist">` + dl.map(ev => {
         const cl = clashesFor(ev);
         return `<li><span class="t">${startLabel(ev.start)}</span>
-          <span>${esc(ev.title)}${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}</span>
+          <span><a href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="${esc(ev.title)} (opens in a new tab)">${esc(ev.title)}</a>${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}</span>
           <button class="rm" type="button" data-rm="${ev.id}" aria-label="Remove ${esc(ev.title)}">×</button></li>`;
       }).join('') + '</ul>';
     });

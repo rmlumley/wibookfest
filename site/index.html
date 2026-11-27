@@ -111,6 +111,15 @@
   .ask .btns { display: flex; flex-wrap: wrap; gap: .5rem; }
   .ask .btn { font-size: .92rem; padding: .45rem .8rem; background: var(--surface); }
   .ask .btn.go { background: var(--stamp); color: var(--on-stamp); border-color: var(--stamp); font-weight: 600; }
+  /* Banner shown when the page opens from someone's share link. */
+  .shared {
+    max-width: 46rem; margin: 0 0 2rem; padding: 1rem 1.25rem;
+    background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand-blue); border-radius: 4px;
+  }
+  .shared p { margin: 0 0 .75rem; }
+  .shared .sub { display: block; color: var(--muted); font-size: .95rem; }
+  .shared .btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .shared .btn.go { background: var(--stamp); color: var(--on-stamp); border-color: var(--stamp); font-weight: 600; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Link inside the pick row: clicking it opens the page without toggling the pick. */
   .ev .more {
@@ -181,6 +190,8 @@
     <h1>Build your Fall Celebration schedule</h1>
     <p class="lede">Pick the events you want to see. Your picks are saved in this page’s link, so you can email it to yourself, open it on your phone, or share your schedule as an image.</p>
   </header>
+
+  <div class="shared" id="shared" role="region" aria-label="Shared schedule" hidden></div>
 
   <div class="layout">
     <main>
@@ -355,26 +366,41 @@
     if (!m) return null;
     return m[1].split('.').filter(Boolean).map(Number);
   }
+  // Picks opened from a link that differ from this device's saved schedule.
+  // Until the person keeps them (or edits), the saved schedule is left alone.
+  // `saved` is what's on this device, so "Back to my schedule" can restore it.
+  let shared = null;
   function persist() {
     const ids = [...picked].sort((a, b) => a - b);
     const hash = ids.length ? `#${DATA.linkPrefix}-` + ids.join('.') : '';
     history.replaceState(null, '', location.pathname + location.search + hash);
+    if (shared) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(ids)); } catch (e) { /* storage unavailable */ }
   }
-  function init() {
-    let ids = readHash();
-    const fromLink = !!ids;
-    if (!ids) {
-      try { ids = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { ids = []; }
-    }
-    const known = ids.filter(id => byId.has(id));
-    known.forEach(id => picked.add(id));
-    if (fromLink && known.length < ids.length) {
+  function readSaved() {
+    try { return [...new Set(JSON.parse(localStorage.getItem(STORE_KEY) || '[]'))].filter(id => byId.has(id)); }
+    catch (e) { return []; }
+  }
+  const sameIds = (a, b) => a.length === b.length && a.every(id => b.includes(id));
+  function load(ids) {
+    picked.clear(); ids.forEach(id => picked.add(id));
+    if (ids.length) activeDay = pickedList()[0].date;
+  }
+  function openLink(ids) {
+    const known = [...new Set(ids)].filter(id => byId.has(id));
+    const saved = readSaved();
+    // No banner when the link matches what's saved here (you reopening your own link).
+    shared = known.length && !sameIds(known, saved) ? { saved } : null;
+    ask = null; load(known);
+    if (known.length < ids.length) {
       const n = ids.length - known.length;
       toast(`${n} event${n > 1 ? 's' : ''} in this link ${n > 1 ? 'are' : 'is'} no longer on the schedule`);
     }
-    if (known.length) activeDay = [...picked].map(id => byId.get(id)).sort(sortEv)[0].date;
     persist();
+  }
+  function init() {
+    const ids = readHash();
+    if (ids) openLink(ids); else { load(readSaved()); persist(); }
   }
 
   // ---------- rendering ----------
@@ -439,7 +465,20 @@
     $('mine-list').innerHTML = html;
     schedulePreview();
   }
-  function renderAll() { renderTabs(); renderDay(); renderMine(); }
+  function renderShared() {
+    const box = $('shared');
+    box.hidden = !shared;
+    if (!shared) { box.innerHTML = ''; return; }
+    const n = picked.size, k = shared.saved.length;
+    box.innerHTML = `<p><strong>Opened from a shared link</strong> (${n} event${n > 1 ? 's' : ''})
+      <span class="sub">${k
+        ? `Keeping these replaces the schedule saved on this device (${k} event${k > 1 ? 's' : ''}).`
+        : 'Keep these picks to edit them, or start a schedule of your own.'}</span></p>
+      <div class="btns"><button class="btn go" type="button" data-shared="keep">Keep these picks</button>${k
+        ? `<button class="btn" type="button" data-shared="mine">Back to my schedule (${k})</button>`
+        : '<button class="btn" type="button" data-shared="fresh">Start my own</button>'}</div>`;
+  }
+  function renderAll() { renderShared(); renderTabs(); renderDay(); renderMine(); }
 
   // ---------- events ----------
   $('tabs').addEventListener('click', e => {
@@ -451,7 +490,7 @@
   function announce(msg) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = msg; }, 50); }
   $('day').addEventListener('change', e => {
     const id = Number(e.target.dataset.id); if (!id) return;
-    ask = null;
+    ask = null; shared = null; // editing a shared schedule makes it yours
     if (e.target.checked) {
       picked.add(id);
       const ev = byId.get(id);
@@ -471,21 +510,31 @@
       const gone = ask.others.filter(o => picked.has(o));
       gone.forEach(o => picked.delete(o));
       toast(`Removed ${gone.map(o => byId.get(o).title).join(' and ')}`);
-      persist();
+      shared = null; persist();
     } else announce('Kept both. Decide on the day.');
     ask = null; renderAll(); focusPick(id);
   });
   $('mine-list').addEventListener('click', e => {
     const b = e.target.closest('[data-rm]'); if (!b) return;
-    picked.delete(Number(b.dataset.rm)); ask = null; persist(); renderAll();
+    picked.delete(Number(b.dataset.rm)); ask = null; shared = null; persist(); renderAll();
   });
   $('clear').addEventListener('click', () => {
     if (!confirm('Clear all of your picks?')) return;
-    picked.clear(); ask = null; persist(); renderAll();
+    picked.clear(); ask = null; shared = null; persist(); renderAll();
+  });
+  $('shared').addEventListener('click', e => {
+    const b = e.target.closest('[data-shared]'); if (!b || !shared) return;
+    const act = b.dataset.shared;
+    if (act === 'mine') load(shared.saved);
+    else if (act === 'fresh') load([]);
+    shared = null; ask = null; persist(); renderAll();
+    toast({ keep: 'Saved on this device', mine: 'Back to your schedule', fresh: 'Started a new schedule' }[act]);
+    // The banner is gone, so move focus somewhere sensible: the current day tab.
+    $('tabs').querySelector('[aria-selected="true"]').focus();
   });
   window.addEventListener('hashchange', () => {
     const ids = readHash(); if (!ids) return;
-    picked.clear(); ask = null; ids.filter(id => byId.has(id)).forEach(id => picked.add(id)); renderAll();
+    openLink(ids); renderAll();
   });
 
   // ---------- link, email, calendar ----------

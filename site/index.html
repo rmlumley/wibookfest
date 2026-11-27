@@ -93,7 +93,7 @@
     padding: .9rem .75rem .9rem .5rem; border-top: 1px solid var(--line);
     border-left: 4px solid transparent; cursor: pointer;
   }
-  .ev:last-child { border-bottom: 1px solid var(--line); }
+  .ev:last-of-type { border-bottom: 1px solid var(--line); }
   .ev:has(input:checked) { background: var(--stamp-soft); border-left-color: var(--stamp); }
   .ev input { width: 1.2rem; height: 1.2rem; margin: .3rem 0 0; accent-color: var(--stamp); cursor: pointer; }
   .ev input:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
@@ -102,6 +102,16 @@
   .ev .where { color: var(--muted); font-size: .95rem; }
   .ev .note-ev { font-size: .9rem; font-style: italic; color: var(--stamp); }
   .ev .clash { grid-column: 2; color: var(--warn); font-size: .95rem; }
+  /* Inline "swap or keep both" prompt, shown under a pick that clashes with another. */
+  .ask {
+    padding: 0 .75rem .9rem 3rem; background: var(--stamp-soft); border-left: 4px solid var(--stamp);
+  }
+  .ask p { margin: 0 0 .6rem; font-size: .95rem; }
+  .ask p b { font-weight: 600; }
+  .ask .btns { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .ask .btn { font-size: .92rem; padding: .45rem .8rem; background: var(--surface); }
+  .ask .btn.go { background: var(--stamp); color: var(--on-stamp); border-color: var(--stamp); font-weight: 600; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Link inside the pick row: clicking it opens the page without toggling the pick. */
   .ev .more {
     display: inline-block; margin-top: .15rem; padding: .2rem 0;
@@ -124,6 +134,11 @@
   .mlist li { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--line); font-size: .98rem; line-height: 1.35; }
   .mlist .t { color: var(--muted); font-variant-numeric: tabular-nums; }
   .mlist .clash { display: block; color: var(--warn); font-size: .88rem; }
+  /* "A or B": picks kept to decide on the day. */
+  .mlist .opts { grid-column: 2 / -1; }
+  .mlist .opt { display: grid; grid-template-columns: 1fr auto; gap: .5rem; }
+  .mlist .opt-t { display: block; color: var(--muted); font-size: .88rem; }
+  .mlist .or { display: block; margin: .15rem 0; font-style: italic; color: var(--muted); font-size: .9rem; }
   .rm { font: inherit; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 .25rem; font-size: 1.2rem; line-height: 1; }
   .rm:focus-visible, .btn:focus-visible, .tab:focus-visible, .bar:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
 
@@ -193,6 +208,7 @@
 
 <a class="bar" href="#mine" id="bar">See your schedule</a>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sr" id="sr" aria-live="polite"></div>
 
 <!--
   EVENT DATA
@@ -299,6 +315,37 @@
   const sortEv = (a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.title.localeCompare(b.title);
   const overlaps = (a, b) => a.id !== b.id && a.date === b.date && a.start < b.end && b.start < a.end;
   const clashesFor = ev => [...picked].map(id => byId.get(id)).filter(o => overlaps(ev, o));
+  const mins = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+  const dur = ev => mins(ev.end) - mins(ev.start);
+  const overlapMin = (a, b) => Math.min(mins(a.end), mins(b.end)) - Math.max(mins(a.start), mins(b.start));
+  // A real clash: different venues, or overlapping at least half of the shorter event.
+  // Smaller same-venue overlaps (leave a few minutes early) count as attending both.
+  const isMajor = (a, b) => overlaps(a, b) && (a.venue !== b.venue || overlapMin(a, b) * 2 >= Math.min(dur(a), dur(b)));
+  const minorClashes = ev => clashesFor(ev).filter(o => !isMajor(ev, o));
+  function clashNote(ev, list) {
+    if (!list.length) return '';
+    return 'Overlaps with ' + list.map(o => {
+      const m = overlapMin(ev, o);
+      return esc(o.title) + (m < Math.min(dur(ev), dur(o)) ? ` by ${m} min` : '') + (o.venue !== ev.venue ? ` (at ${esc(o.venue)})` : '');
+    }).join('; ');
+  }
+  // Split sorted picks into "either/or" groups: events joined by a chain of real clashes.
+  function groupsOf(list) {
+    const seen = new Set(), out = [];
+    for (const ev of list) {
+      if (seen.has(ev.id)) continue;
+      const g = [], stack = [ev]; seen.add(ev.id);
+      while (stack.length) {
+        const e = stack.pop(); g.push(e);
+        for (const o of list) if (!seen.has(o.id) && isMajor(e, o)) { seen.add(o.id); stack.push(o); }
+      }
+      out.push(g.sort(sortEv));
+    }
+    return out;
+  }
+  const pickedList = () => [...picked].map(id => byId.get(id)).sort(sortEv);
+  // The event that just triggered a "swap or keep both" prompt, and what it clashes with.
+  let ask = null;
 
   // ---------- state ----------
   function readHash() {
@@ -345,20 +392,25 @@
       const [s, e] = k.split('|');
       return `<section class="slot"><h2><span class="slot-day">${esc(dayShort(activeDay))}</span> ${range(s, e)}</h2>${list.map(ev => {
         const on = picked.has(ev.id);
-        const cl = on ? clashesFor(ev) : [];
+        const others = on && ask && ask.id === ev.id ? ask.others.filter(id => picked.has(id)).map(id => byId.get(id)) : [];
+        const cl = on && !others.length ? clashesFor(ev) : [];
+        const prompt = others.length ? `<div class="ask" role="group" aria-label="This overlaps another pick">
+          <p>This overlaps <b>${others.map(o => esc(o.title)).join('</b> and <b>')}</b>${others.some(o => o.venue !== ev.venue) ? ` at ${esc([...new Set(others.map(o => o.venue))].join(' and '))}` : ''}. Switch to this one, or keep both and decide on the day.</p>
+          <div class="btns"><button class="btn go" type="button" data-swap="${ev.id}">Switch to this one</button><button class="btn" type="button" data-keep="${ev.id}">Keep both</button></div>
+        </div>` : '';
         return `<label class="ev">
           <input type="checkbox" data-id="${ev.id}" ${on ? 'checked' : ''}>
           <span><span class="title">${esc(ev.title)}</span><br>
           <span class="who">${esc(ev.authors.join(', '))}</span><br>
           <span class="where">${esc(place(ev))}</span>${ev.note ? `<br><span class="note-ev">${esc(ev.note)}</span>` : ''}<br>
           <a class="more" href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="Event details: ${esc(ev.title)} (opens in a new tab)">Event details <span aria-hidden="true">↗</span></a></span>
-          ${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}
-        </label>`;
+          ${cl.length ? `<span class="clash">${clashNote(ev, cl)}</span>` : ''}
+        </label>${prompt}`;
       }).join('')}</section>`;
     }).join('');
   }
   function renderMine() {
-    const list = [...picked].map(id => byId.get(id)).sort(sortEv);
+    const list = pickedList();
     const has = list.length > 0;
     ['share', 'copy', 'email', 'ics'].forEach(id => $(id).disabled = !has);
     $('clear').hidden = !has;
@@ -372,11 +424,16 @@
     DAYS.forEach(d => {
       const dl = list.filter(e => e.date === d);
       if (!dl.length) return;
-      html += `<p class="mday">${esc(dayLong(d))}</p><ul class="mlist">` + dl.map(ev => {
-        const cl = clashesFor(ev);
-        return `<li><span class="t">${startLabel(ev.start)}</span>
-          <span><a href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="${esc(ev.title)} (opens in a new tab)">${esc(ev.title)}</a>${cl.length ? `<span class="clash">Overlaps with ${esc(cl.map(c => c.title).join(', '))}</span>` : ''}</span>
-          <button class="rm" type="button" data-rm="${ev.id}" aria-label="Remove ${esc(ev.title)}">×</button></li>`;
+      const item = (ev, showStart) => {
+        const cl = minorClashes(ev);
+        return `<span><a href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="${esc(ev.title)} (opens in a new tab)">${esc(ev.title)}</a>${showStart ? `<span class="opt-t">Starts ${startLabel(ev.start)}</span>` : ''}${cl.length ? `<span class="clash">${clashNote(ev, cl)}</span>` : ''}</span>
+          <button class="rm" type="button" data-rm="${ev.id}" aria-label="Remove ${esc(ev.title)}">×</button>`;
+      };
+      html += `<p class="mday">${esc(dayLong(d))}</p><ul class="mlist">` + groupsOf(dl).map(g => {
+        if (g.length === 1) return `<li><span class="t">${startLabel(g[0].start)}</span>${item(g[0], false)}</li>`;
+        return `<li><span class="t">${startLabel(g[0].start)}</span><div class="opts">` +
+          g.map(ev => `<div class="opt">${item(ev, ev.start !== g[0].start)}</div>`).join('<span class="or">or</span>') +
+          '</div></li>';
       }).join('') + '</ul>';
     });
     $('mine-list').innerHTML = html;
@@ -389,22 +446,46 @@
     const b = e.target.closest('[data-day]'); if (!b) return;
     activeDay = b.dataset.day; renderTabs(); renderDay();
   });
+  // Re-rendering replaces the list, so put keyboard focus back on the same checkbox.
+  const focusPick = id => { const i = $('day').querySelector(`input[data-id="${id}"]`); if (i) i.focus(); };
+  function announce(msg) { $('sr').textContent = ''; setTimeout(() => { $('sr').textContent = msg; }, 50); }
   $('day').addEventListener('change', e => {
     const id = Number(e.target.dataset.id); if (!id) return;
-    e.target.checked ? picked.add(id) : picked.delete(id);
-    persist(); renderAll();
+    ask = null;
+    if (e.target.checked) {
+      picked.add(id);
+      const ev = byId.get(id);
+      const others = clashesFor(ev).filter(o => isMajor(ev, o));
+      if (others.length) {
+        ask = { id, others: others.map(o => o.id) };
+        announce(`This overlaps ${others.map(o => o.title).join(' and ')}. Switch to this one, or keep both.`);
+      }
+    } else picked.delete(id);
+    persist(); renderAll(); focusPick(id);
+  });
+  $('day').addEventListener('click', e => {
+    const sw = e.target.closest('[data-swap]'), kp = e.target.closest('[data-keep]');
+    if (!sw && !kp) return;
+    const id = Number((sw || kp).dataset.swap || (sw || kp).dataset.keep);
+    if (sw && ask) {
+      const gone = ask.others.filter(o => picked.has(o));
+      gone.forEach(o => picked.delete(o));
+      toast(`Removed ${gone.map(o => byId.get(o).title).join(' and ')}`);
+      persist();
+    } else announce('Kept both. Decide on the day.');
+    ask = null; renderAll(); focusPick(id);
   });
   $('mine-list').addEventListener('click', e => {
     const b = e.target.closest('[data-rm]'); if (!b) return;
-    picked.delete(Number(b.dataset.rm)); persist(); renderAll();
+    picked.delete(Number(b.dataset.rm)); ask = null; persist(); renderAll();
   });
   $('clear').addEventListener('click', () => {
     if (!confirm('Clear all of your picks?')) return;
-    picked.clear(); persist(); renderAll();
+    picked.clear(); ask = null; persist(); renderAll();
   });
   window.addEventListener('hashchange', () => {
     const ids = readHash(); if (!ids) return;
-    picked.clear(); ids.filter(id => byId.has(id)).forEach(id => picked.add(id)); renderAll();
+    picked.clear(); ask = null; ids.filter(id => byId.has(id)).forEach(id => picked.add(id)); renderAll();
   });
 
   // ---------- link, email, calendar ----------
@@ -413,8 +494,9 @@
     catch (e) { prompt('Copy this link:', location.href); }
   });
   $('email').addEventListener('click', () => {
-    const list = [...picked].map(id => byId.get(id)).sort(sortEv);
-    const lines = list.map(ev => `${dayShort(ev.date)}, ${startLabel(ev.start)}: ${ev.title} (${place(ev)})`);
+    const lines = groupsOf(pickedList()).flatMap(g => g.map((ev, i) =>
+      (i ? '    or ' : `${dayShort(ev.date)}, ${startLabel(ev.start)}: `) +
+      (i && ev.start !== g[0].start ? `${startLabel(ev.start)}: ` : '') + `${ev.title} (${place(ev)})`));
     const body = `My ${DATA.festival} schedule:\n\n${lines.join('\n')}\n\nOpen or edit it here:\n${location.href}`;
     location.href = `mailto:?subject=${encodeURIComponent('My ' + DATA.festival + ' schedule')}&body=${encodeURIComponent(body)}`;
   });
@@ -423,12 +505,14 @@
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     const dt = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
     const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Wisconsin Book Festival//Schedule builder//EN', 'CALSCALE:GREGORIAN'];
-    [...picked].map(id => byId.get(id)).sort(sortEv).forEach(ev => {
+    groupsOf(pickedList()).forEach(g => g.forEach(ev => {
+      const alt = g.filter(o => o !== ev);
+      const desc = ev.authors.join(', ') + (alt.length ? `\n(or: ${alt.map(o => o.title).join('; ')})` : '') + '\n' + ev.url;
       out.push('BEGIN:VEVENT', `UID:wbf-${ev.date.slice(0, 4)}-${ev.id}@schedule-builder`, `DTSTAMP:${stamp}`,
         `DTSTART;TZID=America/Chicago:${dt(ev.date, ev.start)}`, `DTEND;TZID=America/Chicago:${dt(ev.date, ev.end)}`,
         `SUMMARY:${icsEsc(ev.title)}`, `LOCATION:${icsEsc(place(ev))}`,
-        `DESCRIPTION:${icsEsc(ev.authors.join(', ') + '\n' + ev.url)}`, `URL:${ev.url}`, 'END:VEVENT');
-    });
+        `DESCRIPTION:${icsEsc(desc)}`, `URL:${ev.url}`, 'END:VEVENT');
+    }));
     out.push('END:VCALENDAR');
     download(new Blob([out.join('\r\n')], { type: 'text/calendar' }), 'book-festival-schedule.ics');
   });
@@ -498,26 +582,36 @@
     x.font = '400 26px Spectral'; x.fillStyle = SUB;
     x.fillText('Date', 110, top - 18); x.fillText('Event', gutter + 30, top - 18);
 
-    const list = [...picked].map(id => byId.get(id)).sort(sortEv);
-    const MAX = 12;
-    const shown = list.slice(0, list.length > MAX ? MAX - 1 : MAX);
-    const extra = list.length - shown.length;
-    const rows = shown.length + (extra ? 1 : 0);
-    const rowH = Math.min(200, (bottom - top) / Math.max(rows, 5));
+    // Each pick is one row; an either/or group is a short row per option (SHORT of a row each).
+    const list = pickedList();
+    const groups = groupsOf(list);
+    const MAX = 12, SHORT = 0.6;
+    const units = g => g.length === 1 ? 1 : g.length * SHORT;
+    const total = groups.reduce((a, g) => a + units(g), 0);
+    const cap = total > MAX ? MAX - 1 : MAX;
+    const shown = []; let used = 0;
+    for (const g of groups) { if (used + units(g) > cap + 1e-9) break; shown.push(g); used += units(g); }
+    const extra = list.length - shown.reduce((a, g) => a + g.length, 0);
+    const rowH = Math.min(200, (bottom - top) / Math.max(used + (extra ? 1 : 0), 5));
     const s = Math.max(0.55, Math.min(1, rowH / 200));
     const titleLines = rowH < 150 ? 1 : 2;
+    const tx = gutter + 30, tw = right - tx - 40;
+    const rule = (y, dash) => { x.setLineDash(dash || []); x.beginPath(); x.moveTo(left, y); x.lineTo(right, y); x.stroke(); x.setLineDash([]); };
 
-    // ruled lines
+    // ruled lines: one under each row, then blank notebook lines to the bottom
     x.strokeStyle = RULE; x.lineWidth = 2;
-    const ruleCount = Math.floor((bottom - top) / rowH);
-    for (let i = 0; i <= ruleCount; i++) { const y = top + i * rowH; x.beginPath(); x.moveTo(left, y); x.lineTo(right, y); x.stroke(); }
-    x.strokeStyle = MARGIN; x.beginPath(); x.moveTo(gutter, top - 60); x.lineTo(gutter, top + ruleCount * rowH); x.stroke();
+    let y = top; rule(y);
+    shown.forEach(g => { y += units(g) * rowH; rule(y); });
+    if (extra) { y += rowH; rule(y); }
+    while (y + rowH <= bottom + 0.5) { y += rowH; rule(y); }
+    x.strokeStyle = MARGIN; x.beginPath(); x.moveTo(gutter, top - 60); x.lineTo(gutter, y); x.stroke();
 
-    shown.forEach((ev, i) => {
-      const y = top + i * rowH;
+    y = top;
+    shown.forEach(g => {
+      const ev = g[0], gh = units(g) * rowH;
       // rubber stamp: date + time, slightly askew
       x.save();
-      x.translate(110, y + rowH / 2);
+      x.translate(110, y + gh / 2);
       x.rotate(((ev.id * 37) % 7 - 3) * 0.012);
       x.globalAlpha = 0.88; x.fillStyle = STAMP; x.strokeStyle = STAMP;
       const d = dayDate(ev.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
@@ -529,19 +623,40 @@
       x.fillText(startLabel(ev.start).toUpperCase(), 0, 42 * s);
       x.restore();
 
-      // title, author, room
-      const tx = gutter + 30, tw = right - tx - 40;
-      let ty = y + 50 * s;
-      x.fillStyle = INK; x.font = `600 ${38 * s}px Spectral`;
-      wrap(x, ev.title, tw, titleLines).forEach(l => { x.fillText(l, tx, ty); ty += 44 * s; });
-      x.font = `italic 400 ${30 * s}px Spectral`;
-      x.fillText(wrap(x, ev.authors.join(', '), tw, 1)[0], tx, ty); ty += 38 * s;
-      x.fillStyle = SUB; x.font = `400 ${26 * s}px Spectral`;
-      x.fillText(wrap(x, place(ev), tw, 1)[0], tx, ty);
+      if (g.length === 1) {
+        // title, author, room
+        let ty = y + 50 * s;
+        x.fillStyle = INK; x.font = `600 ${38 * s}px Spectral`;
+        wrap(x, ev.title, tw, titleLines).forEach(l => { x.fillText(l, tx, ty); ty += 44 * s; });
+        x.font = `italic 400 ${30 * s}px Spectral`;
+        x.fillText(wrap(x, ev.authors.join(', '), tw, 1)[0], tx, ty); ty += 38 * s;
+        x.fillStyle = SUB; x.font = `400 ${26 * s}px Spectral`;
+        x.fillText(wrap(x, place(ev), tw, 1)[0], tx, ty);
+      } else {
+        // either/or: a short row per option (title + authors), "or" on the dashed line between
+        const oh = SHORT * rowH;
+        g.forEach((o, i) => {
+          const oy = y + i * oh, ty = oy + oh * 0.45;
+          x.fillStyle = INK; x.font = `600 ${38 * s}px Spectral`;
+          x.fillText(wrap(x, o.title, tw, 1)[0], tx, ty);
+          const at = o.start !== ev.start ? ` · ${startLabel(o.start)}` : '';
+          x.font = `italic 400 ${30 * s}px Spectral`;
+          x.fillText(wrap(x, o.authors.join(', ') + at, tw, 1)[0], tx, ty + 36 * s);
+          if (i) {
+            x.strokeStyle = RULE; x.lineWidth = 2;
+            x.save(); x.beginPath(); x.moveTo(gutter + 2, oy); x.lineTo(right, oy); x.setLineDash([10 * s, 8 * s]); x.stroke(); x.restore();
+            x.font = `italic 600 ${30 * s}px Spectral`;
+            const w = x.measureText('or').width;
+            x.fillStyle = CARD; x.fillRect(tx - 10 * s, oy - 20 * s, w + 20 * s, 34 * s);
+            x.fillStyle = STAMP; x.fillText('or', tx, oy + 9 * s);
+          }
+        });
+      }
+      y += gh;
     });
     if (extra) {
       x.fillStyle = INK; x.font = `italic 400 ${34 * s}px Spectral`;
-      x.fillText(`and ${extra} more event${extra > 1 ? 's' : ''}`, gutter + 30, top + shown.length * rowH + rowH / 2 + 10);
+      x.fillText(`and ${extra} more event${extra > 1 ? 's' : ''}`, gutter + 30, y + rowH / 2 + 10);
     }
 
     // footer

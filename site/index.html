@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
 <style>
   :root {
     /* Logo colours: decoration only (too light for text on white). */
@@ -25,6 +25,7 @@
     --stamp-soft: #EAF4E0;
     --warn: #A84C00;
     --on-stamp: #FFFFFF;
+    --link: #00728F;
     color-scheme: light;
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
@@ -33,7 +34,7 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --paper: #141716; --surface: #1C201E; --ink: #ECEDEA; --muted: #A7ABA6;
-      --line: #343A36; --stamp: #8CC659; --stamp-soft: #25331B; --warn: #F4A261; --on-stamp: #141716;
+      --line: #343A36; --stamp: #8CC659; --stamp-soft: #25331B; --warn: #F4A261; --on-stamp: #141716; --link: #3AA9C4;
       color-scheme: dark;
     }
     :root:not([data-theme="light"]) .logo .on-light { display: none; }
@@ -41,16 +42,16 @@
   }
   :root[data-theme="dark"] {
     --paper: #141716; --surface: #1C201E; --ink: #ECEDEA; --muted: #A7ABA6;
-    --line: #343A36; --stamp: #8CC659; --stamp-soft: #25331B; --warn: #F4A261; --on-stamp: #141716;
+    --line: #343A36; --stamp: #8CC659; --stamp-soft: #25331B; --warn: #F4A261; --on-stamp: #141716; --link: #3AA9C4;
     color-scheme: dark;
   }
   :root[data-theme="dark"] .logo .on-light { display: none; }
   :root[data-theme="dark"] .logo .on-dark { display: block; }
   *, *::before, *::after { box-sizing: inherit; }
-  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  html { scroll-padding-top: calc(var(--nav-h, 0px) + .75rem); }
   body {
     margin: 0; background: var(--paper); color: var(--ink);
-    font-family: Spectral, Georgia, "Times New Roman", serif;
+    font-family: Montserrat, "Helvetica Neue", Arial, sans-serif;
     font-size: 1.0625rem; line-height: 1.55;
   }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.25rem 6rem; }
@@ -68,23 +69,37 @@
   .logo .on-dark { display: none; }
   .logo:focus-visible { outline: 3px solid var(--stamp); outline-offset: 4px; }
   h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.02; margin: 0 0 1rem; font-weight: 700; letter-spacing: -.01em; }
-  header p.lede { margin: 0; color: var(--muted); max-width: 34rem; }
+  header p { margin: 0; color: var(--muted); max-width: 34rem; }
+  header p + p { margin-top: .75rem; }
+  /* Links outside the schedule (header, note, footer). */
+  header p a, .note a, footer a { color: var(--link); text-underline-offset: .18em; }
+  header p a:focus-visible, .note a:focus-visible, footer a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 2px; }
 
   .layout { display: grid; gap: 2.5rem; }
   @media (min-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
 
-  .tabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1.5rem; }
-  .tab {
-    font: inherit; font-size: 1rem; padding: .5rem 1rem; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
+  /* Jump links to each day's section. */
+  /* Pinned while scrolling the schedule; --nav-h (set from JS) keeps headings and focused picks clear of it. */
+  .daynav {
+    position: sticky; top: 0; z-index: 4; margin: 0 0 1.5rem;
+    padding: calc(.75rem + env(safe-area-inset-top, 0px)) 0 .75rem;
+    background: var(--paper); border-bottom: 1px solid var(--line);
   }
-  .tab[aria-selected="true"] { background: var(--stamp); color: var(--on-stamp); border-color: var(--stamp); }
-  .tab .n { font-variant-numeric: tabular-nums; opacity: .75; margin-left: .35rem; }
+  .daynav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; margin: 0; padding: 0; }
+  .daynav a { color: var(--link); font-weight: 600; text-underline-offset: .18em; }
+  .daynav a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+  .daynav .n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; margin-left: .3rem; }
 
+  .day { margin-bottom: 3rem; }
+  .day-h {
+    font-size: 1.75rem; line-height: 1.15; font-weight: 700; margin: 0 0 1.25rem;
+    padding-bottom: .5rem; border-bottom: 3px solid var(--brand-green);
+  }
+  .day-h:focus { outline: none; }
   .slot { margin-bottom: 2rem; }
-  .slot h2 { font-size: 1.25rem; font-style: italic; font-weight: 400; margin: 0 0 .25rem; color: var(--muted); }
+  .slot h3 { font-size: 1.25rem; font-style: italic; font-weight: 400; margin: 0 0 .25rem; color: var(--muted); }
   /* Day label above each time slot, so the day stays clear while scrolling. */
-  .slot h2 .slot-day {
+  .slot h3 .slot-day {
     display: block; font-style: normal; font-weight: 700; font-size: .8rem;
     letter-spacing: .08em; text-transform: uppercase; color: var(--stamp);
   }
@@ -149,7 +164,7 @@
   .mlist .opt-t { display: block; color: var(--muted); font-size: .88rem; }
   .mlist .or { display: block; margin: .15rem 0; font-style: italic; color: var(--muted); font-size: .9rem; }
   .rm { font: inherit; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0 .25rem; font-size: 1.2rem; line-height: 1; }
-  .rm:focus-visible, .btn:focus-visible, .tab:focus-visible, .bar:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+  .rm:focus-visible, .btn:focus-visible, .bar:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
 
   .preview { margin: 1.25rem 0; text-align: center; }
   .preview img { width: 180px; max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
@@ -189,14 +204,15 @@
     </a>
     <h1>Build your Fall Celebration schedule</h1>
     <p class="lede">Pick the events you want to see. Your picks are saved in this page’s link, so you can email it to yourself, open it on your phone, or share your schedule as an image.</p>
+	<p>Times can change before the festival. Check each event’s page on <a href="https://www.wisconsinbookfestival.org/">wisconsinbookfestival.org</a>.</p>
   </header>
 
   <div class="shared" id="shared" role="region" aria-label="Shared schedule" hidden></div>
 
   <div class="layout">
     <main>
-      <div class="tabs" role="tablist" aria-label="Festival days" id="tabs"></div>
-      <div id="day" role="tabpanel"></div>
+      <nav class="daynav" aria-label="Jump to a day"><ul id="tabs"></ul></nav>
+      <div id="day"></div>
     </main>
 
     <aside id="mine" aria-labelledby="mine-h">
@@ -210,11 +226,11 @@
         <button class="btn" id="ics" type="button" style="grid-column: 1 / -1">Add to calendar (.ics)</button>
       </div>
       <button class="clear" id="clear" type="button">Clear all picks</button>
-      <p class="note">Times can change before the festival. Check each event’s page on wisconsinbookfestival.org.</p>
+	  <p class="note">Share your pics and tag us at #WIBookFest on <a href="https://www.instagram.com/wibookfest/">Instagram</a></p>
     </aside>
   </div>
 
-  <footer>Prototype built on the 2026 Fall Celebration lineup.</footer>
+  <footer>Prototype built on the 2026 Fall Celebration lineup. | Built by <a href="https://rmlumley.com/">Rob Lumley</a></footer>
 </div>
 
 <a class="bar" href="#mine" id="bar">See your schedule</a>
@@ -304,7 +320,6 @@
   const DAYS = [...new Set(EVENTS.map(e => e.date))].sort();
   const STORE_KEY = 'wbf-picks-' + DATA.edition;
   const picked = new Set();
-  let activeDay = DAYS[0];
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -384,7 +399,6 @@
   const sameIds = (a, b) => a.length === b.length && a.every(id => b.includes(id));
   function load(ids) {
     picked.clear(); ids.forEach(id => picked.add(id));
-    if (ids.length) activeDay = pickedList()[0].date;
   }
   function openLink(ids) {
     const known = [...new Set(ids)].filter(id => byId.has(id));
@@ -407,16 +421,20 @@
   function renderTabs() {
     $('tabs').innerHTML = DAYS.map(d => {
       const n = EVENTS.filter(e => e.date === d && picked.has(e.id)).length;
-      return `<button class="tab" role="tab" type="button" data-day="${d}" aria-selected="${d === activeDay}">${esc(dayShort(d))}${n ? `<span class="n">(${n})</span>` : ''}</button>`;
+      return `<li><a href="#day-${d}" data-day="${d}">${esc(dayShort(d))}</a>${n ? `<span class="n">(${n} picked)</span>` : ''}</li>`;
     }).join('');
   }
   function renderDay() {
-    const evs = EVENTS.filter(e => e.date === activeDay).sort(sortEv);
+    $('day').innerHTML = DAYS.map(d => `<section class="day" aria-labelledby="day-${d}">
+      <h2 class="day-h" id="day-${d}" tabindex="-1">${esc(dayLong(d))}</h2>${renderSlots(d)}</section>`).join('');
+  }
+  function renderSlots(day) {
+    const evs = EVENTS.filter(e => e.date === day).sort(sortEv);
     const slots = new Map();
     evs.forEach(e => { const k = e.start + '|' + e.end; if (!slots.has(k)) slots.set(k, []); slots.get(k).push(e); });
-    $('day').innerHTML = [...slots].map(([k, list]) => {
+    return [...slots].map(([k, list]) => {
       const [s, e] = k.split('|');
-      return `<section class="slot"><h2><span class="slot-day">${esc(dayShort(activeDay))}</span> ${range(s, e)}</h2>${list.map(ev => {
+      return `<section class="slot"><h3><span class="slot-day">${esc(dayShort(day))}</span> ${range(s, e)}</h3>${list.map(ev => {
         const on = picked.has(ev.id);
         const others = on && ask && ask.id === ev.id ? ask.others.filter(id => picked.has(id)).map(id => byId.get(id)) : [];
         const cl = on && !others.length ? clashesFor(ev) : [];
@@ -482,8 +500,13 @@
 
   // ---------- events ----------
   $('tabs').addEventListener('click', e => {
-    const b = e.target.closest('[data-day]'); if (!b) return;
-    activeDay = b.dataset.day; renderTabs(); renderDay();
+    // The page's hash holds the picks, so scroll by hand instead of following #day-… links.
+    const a = e.target.closest('[data-day]'); if (!a) return;
+    e.preventDefault();
+    const h = $('day-' + a.dataset.day);
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    h.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    h.focus({ preventScroll: true });
   });
   // Re-rendering replaces the list, so put keyboard focus back on the same checkbox.
   const focusPick = id => { const i = $('day').querySelector(`input[data-id="${id}"]`); if (i) i.focus(); };
@@ -529,8 +552,8 @@
     else if (act === 'fresh') load([]);
     shared = null; ask = null; persist(); renderAll();
     toast({ keep: 'Saved on this device', mine: 'Back to your schedule', fresh: 'Started a new schedule' }[act]);
-    // The banner is gone, so move focus somewhere sensible: the current day tab.
-    $('tabs').querySelector('[aria-selected="true"]').focus();
+    // The banner is gone, so move focus somewhere sensible: the first day link.
+    $('tabs').querySelector('a').focus();
   });
   window.addEventListener('hashchange', () => {
     const ids = readHash(); if (!ids) return;
@@ -574,8 +597,8 @@
 
   // ---------- shareable image (1080×1920, Instagram Story size) ----------
   const fontsReady = Promise.all([
-    '700 44px "Courier Prime"', '400 34px "Courier Prime"', '600 38px Spectral',
-    'italic 400 30px Spectral', '700 96px Spectral', '400 26px Spectral'
+    '700 44px Montserrat', '400 34px Montserrat', '600 38px Montserrat',
+    'italic 400 30px Montserrat', '700 96px Montserrat', '400 26px Montserrat', 'italic 600 30px Montserrat'
   ].map(f => document.fonts.load(f))).catch(() => {});
 
   function wrap(ctx, text, maxW, maxLines) {
@@ -619,16 +642,16 @@
     // header: logo, then headline
     x.fillStyle = INK; x.textBaseline = 'alphabetic';
     if (logo) x.drawImage(logo, 110, 135, STORY_LOGO.w, STORY_LOGO.h);
-    else { x.font = '600 40px Spectral'; x.fillText(DATA.festival, 110, 230); }
-    let hs = 84; x.font = `700 ${hs}px Spectral`;
-    while (x.measureText('My Fall Celebration').width > W - 220 && hs > 60) x.font = `700 ${--hs}px Spectral`;
+    else { x.font = '600 40px Montserrat'; x.fillText(DATA.festival, 110, 230); }
+    let hs = 84; x.font = `700 ${hs}px Montserrat`;
+    while (x.measureText('My Fall Celebration').width > W - 220 && hs > 60) x.font = `700 ${--hs}px Montserrat`;
     x.fillText('My Fall Celebration', 110, 400);
-    x.font = 'italic 400 36px Spectral'; x.fillStyle = SUB;
+    x.font = 'italic 400 36px Montserrat'; x.fillStyle = SUB;
     x.fillText(DATA.edition.replace('Fall Celebration ', 'Madison, ') , 110, 458);
 
     // table
     const top = 540, bottom = 1660, left = 60, right = W - 60, gutter = 330;
-    x.font = '400 26px Spectral'; x.fillStyle = SUB;
+    x.font = '400 26px Montserrat'; x.fillStyle = SUB;
     x.fillText('Date', 110, top - 18); x.fillText('Event', gutter + 30, top - 18);
 
     // Each pick is one row; an either/or group is a short row per option (SHORT of a row each).
@@ -664,37 +687,37 @@
       x.rotate(((ev.id * 37) % 7 - 3) * 0.012);
       x.globalAlpha = 0.88; x.fillStyle = STAMP; x.strokeStyle = STAMP;
       const d = dayDate(ev.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }).toUpperCase();
-      x.font = `700 ${44 * s}px "Courier Prime"`;
+      x.font = `700 ${44 * s}px Montserrat`;
       const dw = x.measureText(d).width;
       x.lineWidth = 3 * s; x.strokeRect(-10 * s, -52 * s, dw + 20 * s, 60 * s);
       x.fillText(d, 0, -8 * s);
-      x.font = `400 ${34 * s}px "Courier Prime"`;
+      x.font = `400 ${34 * s}px Montserrat`;
       x.fillText(startLabel(ev.start).toUpperCase(), 0, 42 * s);
       x.restore();
 
       if (g.length === 1) {
         // title, author, room
         let ty = y + 50 * s;
-        x.fillStyle = INK; x.font = `600 ${38 * s}px Spectral`;
+        x.fillStyle = INK; x.font = `600 ${38 * s}px Montserrat`;
         wrap(x, ev.title, tw, titleLines).forEach(l => { x.fillText(l, tx, ty); ty += 44 * s; });
-        x.font = `italic 400 ${30 * s}px Spectral`;
+        x.font = `italic 400 ${30 * s}px Montserrat`;
         x.fillText(wrap(x, ev.authors.join(', '), tw, 1)[0], tx, ty); ty += 38 * s;
-        x.fillStyle = SUB; x.font = `400 ${26 * s}px Spectral`;
+        x.fillStyle = SUB; x.font = `400 ${26 * s}px Montserrat`;
         x.fillText(wrap(x, place(ev), tw, 1)[0], tx, ty);
       } else {
         // either/or: a short row per option (title + authors), "or" on the dashed line between
         const oh = SHORT * rowH;
         g.forEach((o, i) => {
           const oy = y + i * oh, ty = oy + oh * 0.45;
-          x.fillStyle = INK; x.font = `600 ${38 * s}px Spectral`;
+          x.fillStyle = INK; x.font = `600 ${38 * s}px Montserrat`;
           x.fillText(wrap(x, o.title, tw, 1)[0], tx, ty);
           const at = o.start !== ev.start ? ` · ${startLabel(o.start)}` : '';
-          x.font = `italic 400 ${30 * s}px Spectral`;
+          x.font = `italic 400 ${30 * s}px Montserrat`;
           x.fillText(wrap(x, o.authors.join(', ') + at, tw, 1)[0], tx, ty + 36 * s);
           if (i) {
             x.strokeStyle = RULE; x.lineWidth = 2;
             x.save(); x.beginPath(); x.moveTo(gutter + 2, oy); x.lineTo(right, oy); x.setLineDash([10 * s, 8 * s]); x.stroke(); x.restore();
-            x.font = `italic 600 ${30 * s}px Spectral`;
+            x.font = `italic 600 ${30 * s}px Montserrat`;
             const w = x.measureText('or').width;
             x.fillStyle = CARD; x.fillRect(tx - 10 * s, oy - 20 * s, w + 20 * s, 34 * s);
             x.fillStyle = STAMP; x.fillText('or', tx, oy + 9 * s);
@@ -704,12 +727,12 @@
       y += gh;
     });
     if (extra) {
-      x.fillStyle = INK; x.font = `italic 400 ${34 * s}px Spectral`;
+      x.fillStyle = INK; x.font = `italic 400 ${34 * s}px Montserrat`;
       x.fillText(`and ${extra} more event${extra > 1 ? 's' : ''}`, gutter + 30, y + rowH / 2 + 10);
     }
 
     // footer
-    x.fillStyle = INK; x.font = 'italic 400 34px Spectral';
+    x.fillStyle = INK; x.font = 'italic 400 34px Montserrat';
     x.fillText('#wibookfest', 110, 1760);
     x.textAlign = 'right'; x.fillText('wisconsinbookfestival.org', W - 110, 1760);
     return c;
@@ -747,6 +770,9 @@
 
   init();
   renderAll();
+  // The pinned day links wrap on narrow screens, so track their real height.
+  const nav = document.querySelector('.daynav');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px')).observe(nav);
 })();
 </script>
 </body>

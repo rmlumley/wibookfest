@@ -48,7 +48,7 @@
   :root[data-theme="dark"] .logo .on-light { display: none; }
   :root[data-theme="dark"] .logo .on-dark { display: block; }
   *, *::before, *::after { box-sizing: inherit; }
-  html { scroll-padding-top: calc(var(--nav-h, 0px) + .75rem); }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
   body {
     margin: 0; background: var(--paper); color: var(--ink);
     font-family: Montserrat, "Helvetica Neue", Arial, sans-serif;
@@ -79,13 +79,7 @@
   @media (min-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
 
   /* Jump links to each day's section. */
-  /* Pinned while scrolling the schedule; --nav-h (set from JS) keeps headings and focused picks clear of it. */
-  .daynav {
-    position: sticky; top: 0; z-index: 4; margin: 0 0 1.5rem;
-    padding: calc(.75rem + env(safe-area-inset-top, 0px)) 0 .75rem;
-    background: var(--paper); border-bottom: 1px solid var(--line);
-  }
-  .daynav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; margin: 0; padding: 0; }
+  .daynav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; margin: 0 0 2rem; padding: 0; }
   .daynav a { color: var(--link); font-weight: 600; text-underline-offset: .18em; }
   .daynav a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 2px; }
   .daynav .n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; margin-left: .3rem; }
@@ -770,9 +764,6 @@
 
   init();
   renderAll();
-  // The pinned day links wrap on narrow screens, so track their real height.
-  const nav = document.querySelector('.daynav');
-  new ResizeObserver(() => document.documentElement.style.setProperty('--nav-h', nav.offsetHeight + 'px')).observe(nav);
 })();
 </script>
 </body>

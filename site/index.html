@@ -136,6 +136,8 @@
     font-size: .92rem; color: var(--stamp); text-underline-offset: .18em;
   }
   .ev .more:hover { text-decoration-thickness: 2px; }
+  .ev .more + .more { margin-left: 1.1rem; }
+  .ev .more .ext { width: .75em; height: .75em; vertical-align: -.02em; margin-left: .1em; }
   .ev .more:focus-visible, .mlist a:focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; border-radius: 2px; }
   .mlist a { color: inherit; text-decoration-color: var(--line); text-underline-offset: .18em; }
   .mlist a:hover { color: var(--stamp); text-decoration-color: currentColor; }
@@ -237,6 +239,8 @@
   `slug` is each event's permanent identity (from its URL on wisconsinbookfestival.org).
   `id` is the short number used in share links: assign once, never renumber or reuse.
   `note` is optional and shows under the event (e.g. registration required).
+  `venues` maps a venue name (as in each event's `venue`) to its Google Maps link;
+  events at a venue with no entry show no Map link.
   Retired ids (do not reuse): 31 (Charlotte Zolotow Lecture, removed).
 -->
 <script type="application/json" id="event-data">
@@ -244,6 +248,11 @@
   "festival": "Wisconsin Book Festival",
   "edition": "Fall Celebration 2026",
   "linkPrefix": "f26",
+  "venues": {
+    "Central Library": {"map": "https://www.google.com/maps/search/?api=1&query=Madison+Public+Library+Central%2C+201+W+Mifflin+St%2C+Madison%2C+WI+53703"},
+    "Madison Museum of Contemporary Art": {"map": "https://www.google.com/maps/search/?api=1&query=Madison+Museum+of+Contemporary+Art%2C+227+State+St%2C+Madison%2C+WI+53703"},
+    "Discovery Building": {"map": "https://www.google.com/maps/search/?api=1&query=Discovery+Building%2C+330+N+Orchard+St%2C+Madison%2C+WI+53715"}
+  },
   "events": [
     {"id": 1, "slug": "another-name-red", "title": "Another Name for Red", "authors": ["Amber Blaeser-Wardzala"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Community Room 301", "url": "https://www.wisconsinbookfestival.org/events/another-name-red"},
     {"id": 26, "slug": "forest-imaginaries-how-african-novels-think", "title": "Forest Imaginaries: How African Novels Think", "authors": ["Ainehi Edoro-Glines"], "date": "2026-10-15", "start": "17:30", "end": "18:30", "venue": "Central Library", "room": "Lower-Level Program Room", "url": "https://www.wisconsinbookfestival.org/events/forest-imaginaries-how-african-novels-think"},
@@ -313,6 +322,8 @@
   const byId = new Map(EVENTS.map(e => [e.id, e]));
   const DAYS = [...new Set(EVENTS.map(e => e.date))].sort();
   const STORE_KEY = 'wbf-picks-' + DATA.edition;
+  const mapUrl = ev => DATA.venues?.[ev.venue]?.map || '';
+  const EXT = '<svg class="ext" aria-hidden="true" viewBox="0 0 12 12" width="12" height="12"><path d="M3 9 9 3M4.5 3H9v4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const picked = new Set();
 
   const $ = id => document.getElementById(id);
@@ -415,7 +426,7 @@
   function renderTabs() {
     $('tabs').innerHTML = DAYS.map(d => {
       const n = EVENTS.filter(e => e.date === d && picked.has(e.id)).length;
-      return `<li><a href="#day-${d}" data-day="${d}">${esc(dayShort(d))}</a>${n ? `<span class="n">(${n} picked)</span>` : ''}</li>`;
+      return `<li><a href="#day-${d}" data-day="${d}">${esc(dayShort(d))}</a>${n ? `<span class="n">(${n})</span>` : ''}</li>`;
     }).join('');
   }
   function renderDay() {
@@ -441,7 +452,7 @@
           <span><span class="title">${esc(ev.title)}</span><br>
           <span class="who">${esc(ev.authors.join(', '))}</span><br>
           <span class="where">${esc(place(ev))}</span>${ev.note ? `<br><span class="note-ev">${esc(ev.note)}</span>` : ''}<br>
-          <a class="more" href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="Event details: ${esc(ev.title)} (opens in a new tab)">Event details <span aria-hidden="true">↗</span></a></span>
+          <a class="more" href="${esc(ev.url)}" target="_blank" rel="noopener" aria-label="Event details: ${esc(ev.title)} (opens in a new tab)">Event details ${EXT}</a>${mapUrl(ev) ? `<a class="more" href="${esc(mapUrl(ev))}" target="_blank" rel="noopener" aria-label="Map: ${esc(ev.venue)} (opens in a new tab)">Map ${EXT}</a>` : ''}</span>
           ${cl.length ? `<span class="clash">${clashNote(ev, cl)}</span>` : ''}
         </label>${prompt}`;
       }).join('')}</section>`;

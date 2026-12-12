@@ -82,6 +82,7 @@
   .daynav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; list-style: none; margin: 0 0 2rem; padding: 0; }
   .daynav a { color: var(--link); font-weight: 600; text-underline-offset: .18em; }
   .daynav a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; border-radius: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
   .daynav .n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; margin-left: .3rem; }
 
   .day { margin-bottom: 3rem; }
@@ -426,7 +427,7 @@
   function renderTabs() {
     $('tabs').innerHTML = DAYS.map(d => {
       const n = EVENTS.filter(e => e.date === d && picked.has(e.id)).length;
-      return `<li><a href="#day-${d}" data-day="${d}">${esc(dayShort(d))}</a>${n ? `<span class="n">(${n})</span>` : ''}</li>`;
+      return `<li><a href="#day-${d}" data-day="${d}">${esc(dayShort(d))}</a>${n ? `<span class="n">(${n}<span class="sr-only"> picked</span>)</span>` : ''}</li>`;
     }).join('');
   }
   function renderDay() {

@@ -566,12 +566,22 @@
     openLink(ids); renderAll();
   });
 
+  // ---------- analytics ----------
+  // GoatCounter events, one per output button. Skipped if the script is
+  // blocked or not loaded yet. Only the event name is sent, never the picks.
+  function track(name) {
+    if (window.goatcounter && window.goatcounter.count)
+      window.goatcounter.count({ path: name, title: name, event: true });
+  }
+
   // ---------- link, email, calendar ----------
   $('copy').addEventListener('click', async () => {
+    track('copy-link');
     try { await navigator.clipboard.writeText(location.href); toast('Link copied'); }
     catch (e) { prompt('Copy this link:', location.href); }
   });
   $('email').addEventListener('click', () => {
+    track('email');
     const lines = groupsOf(pickedList()).flatMap(g => g.map((ev, i) =>
       (i ? '    or ' : `${dayShort(ev.date)}, ${startLabel(ev.start)}: `) +
       (i && ev.start !== g[0].start ? `${startLabel(ev.start)}: ` : '') + `${ev.title} (${place(ev)})`));
@@ -579,6 +589,7 @@
     location.href = `mailto:?subject=${encodeURIComponent('My ' + DATA.festival + ' schedule')}&body=${encodeURIComponent(body)}`;
   });
   $('ics').addEventListener('click', () => {
+    track('ics');
     const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     const dt = (d, t) => d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00';
@@ -756,6 +767,7 @@
   }
 
   $('share').addEventListener('click', async () => {
+    track('share-image');
     const c = await drawCard();
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
     const file = new File([blob], 'my-book-festival-schedule.png', { type: 'image/png' });
@@ -778,5 +790,7 @@
   renderAll();
 })();
 </script>
+<script data-goatcounter="https://wibookfest.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
